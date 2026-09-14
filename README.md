@@ -1,4 +1,5 @@
-# Шаблон проекта на C# для студентов
+# NOVA
+# Проект по созданию интерпретаора на C#
 
 Шаблон предназначен для .NET 10 (C# 14): https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 
@@ -8,14 +9,7 @@
 
 ```bash
 # Клонируем репозиторий в каталог compiler/
-git clone https://git@git.sourcecraft.dev/sshambir-public/compiler-template.git compiler
-```
-
-Если у вас есть аккаунт SourceCraft и вы настроили SSH-ключи, то можно клонировать по SSH:
-
-```bash
-# Клонируем репозиторий в каталог compiler/
-git clone ssh://ssh.sourcecraft.dev/sshambir-public/compiler-template.git compiler
+git clone https://github.com/MerBasNik/Nova
 ```
 
 ## Сборка

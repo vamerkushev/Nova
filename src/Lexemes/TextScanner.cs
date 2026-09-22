@@ -8,7 +8,7 @@ public class TextScanner
     private readonly string _input;
     private int _position;
 
-    public TextScanner( string input )
+    public TextScanner(string input)
     {
         _input = input;
     }
@@ -16,10 +16,10 @@ public class TextScanner
     /// <summary>
     /// Читает на N символов вперёд текущей позиции (по умолчанию N=0), если позиция выходит за конец строки возвращает '\0'.
     /// </summary>
-    public char Peek( int n = 0 )
+    public char Peek(int n = 0)
     {
         int position = _position + n;
-        return position >= _input.Length ? '\0' : _input[ position ];
+        return position >= _input.Length ? '\0' : _input[position];
     }
 
     /// <summary>

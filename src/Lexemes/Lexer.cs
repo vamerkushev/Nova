@@ -283,6 +283,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.NotEqual);
                 }
+
                 return new Token(TokenType.Not);
 
             case '-':
@@ -312,6 +313,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.LessThanOrEqual);
                 }
+
                 return new Token(TokenType.LessThan);
 
             case '>':
@@ -321,6 +323,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.GreaterThanOrEqual);
                 }
+
                 return new Token(TokenType.GreaterThan);
 
             case '=':
@@ -330,6 +333,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.Equal);
                 }
+
                 return new Token(TokenType.Assign);
 
             case '&':
@@ -339,6 +343,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.And);
                 }
+
                 return new Token(TokenType.Error, "&");
 
             case '|':
@@ -348,6 +353,7 @@ public class Lexer
                     _scanner.Advance();
                     return new Token(TokenType.Or);
                 }
+
                 return new Token(TokenType.Error, "|");
 
             case '(':

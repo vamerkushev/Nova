@@ -9,12 +9,12 @@ public class TokenValue
 {
     private readonly object _value;
 
-    public TokenValue( string value )
+    public TokenValue(string value)
     {
         _value = value;
     }
 
-    public TokenValue( int value )
+    public TokenValue(int value)
     {
         _value = value;
     }
@@ -30,7 +30,7 @@ public class TokenValue
         return _value switch
         {
             string s => s,
-            int d => d.ToString( CultureInfo.InvariantCulture ),
+            int d => d.ToString(CultureInfo.InvariantCulture),
             _ => throw new NotImplementedException(),
         };
     }
@@ -42,7 +42,7 @@ public class TokenValue
     {
         return _value switch
         {
-            string s => int.Parse( s, CultureInfo.InvariantCulture ),
+            string s => int.Parse(s, CultureInfo.InvariantCulture),
             int i => i,
             _ => throw new NotImplementedException(),
         };
@@ -51,9 +51,9 @@ public class TokenValue
     /// <summary>
     /// Проверяет равенство значений токенов. Значения разных типов всегда считаются разными.
     /// </summary>
-    public override bool Equals( object? obj )
+    public override bool Equals(object? obj)
     {
-        if ( obj is TokenValue other )
+        if (obj is TokenValue other)
         {
             return _value switch
             {

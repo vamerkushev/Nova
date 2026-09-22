@@ -4,21 +4,21 @@ namespace Nova.Lexemes;
 
 public class Token
 {
-    public Token( TokenType type )
+    public Token(TokenType type)
     {
         Type = type;
     }
 
-    public Token( TokenType type, string value )
+    public Token(TokenType type, string value)
     {
         Type = type;
-        Value = new TokenValue( value );
+        Value = new TokenValue(value);
     }
 
-    public Token( TokenType type, int value )
+    public Token(TokenType type, int value)
     {
         Type = type;
-        Value = new TokenValue( value );
+        Value = new TokenValue(value);
     }
 
     public TokenType Type { get; }
@@ -28,11 +28,11 @@ public class Token
     /// <summary>
     /// Сравнивает токены по типу и значению.
     /// </summary>
-    public override bool Equals( object? obj )
+    public override bool Equals(object? obj)
     {
-        if ( obj is Token other )
+        if (obj is Token other)
         {
-            return Type == other.Type && Equals( Value, other.Value );
+            return Type == other.Type && Equals(Value, other.Value);
         }
 
         return false;
@@ -43,7 +43,7 @@ public class Token
     /// </summary>
     public override int GetHashCode()
     {
-        return HashCode.Combine( ( int )Type, Value );
+        return HashCode.Combine((int)Type, Value);
     }
 
     /// <summary>
@@ -52,10 +52,10 @@ public class Token
     public override string ToString()
     {
         StringBuilder sb = new();
-        sb.Append( Type.ToString() );
-        if ( Value != null )
+        sb.Append(Type.ToString());
+        if (Value != null)
         {
-            sb.Append( $" ({Value})" );
+            sb.Append($" ({Value})");
         }
 
         return sb.ToString();

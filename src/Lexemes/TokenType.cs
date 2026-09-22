@@ -24,7 +24,6 @@ public enum TokenType
     /// </summary>
     Magnitude,
 
-
     // Ключевые слова
 
     /// <summary>
@@ -101,7 +100,6 @@ public enum TokenType
     /// Булев литерал antimatter.
     /// </summary>
     Antimatter,
-
 
     // Операторы
 
@@ -185,7 +183,6 @@ public enum TokenType
     /// </summary>
     Assign,
 
-
     // Скобки
 
     /// <summary>
@@ -218,7 +215,6 @@ public enum TokenType
     /// </summary>
     CloseBrace,
 
-
     // Разделители
 
     /// <summary>
@@ -236,7 +232,6 @@ public enum TokenType
     /// </summary>
     Colon,
 
-
     // Литералы и идентификаторы
 
     /// <summary>
@@ -253,7 +248,6 @@ public enum TokenType
     /// Литерал строки.
     /// </summary>
     StringLiteral,
-
 
     // Служебные
 

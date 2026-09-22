@@ -104,7 +104,7 @@ public enum TokenType
     // Операторы
 
     /// <summary>
-    /// Оператор доступа к полю".".
+    /// Оператор доступа к полю ".".
     /// </summary>
     Dot,
 
@@ -124,7 +124,7 @@ public enum TokenType
     Multiply,
 
     /// <summary>
-    /// Оператор деления"/".
+    /// Оператор деления "/".
     /// </summary>
     Divide,
 
@@ -255,6 +255,10 @@ public enum TokenType
     /// Недопустимая лексема.
     /// </summary>
     Error,
+    InvalidNumber,
+    IncompleteString,
+    InvalidEscape,
+    UnknownSymbol,
 
     /// <summary>
     /// Конец потока токенов.

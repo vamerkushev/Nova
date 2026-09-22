@@ -119,7 +119,7 @@ public class Lexer
 
         if (char.IsAsciiDigit(ch))
         {
-            return ParseIntLiteral();
+            return ParseNumberLiteral();
         }
 
         if (ch == '"')
@@ -135,16 +135,7 @@ public class Lexer
     /// </summary>
     private Token ParseIdentifierOrKeyword()
     {
-        StringBuilder sb = new();
-        for (char ch = _scanner.Peek();
-             char.IsAsciiLetter(ch) || ch == '_' || char.IsAsciiDigit(ch);
-             ch = _scanner.Peek())
-        {
-            sb.Append(ch);
-            _scanner.Advance();
-        }
-
-        string value = sb.ToString();
+        string value = ReadIdentifier();
 
         if (Keywords.TryGetValue(value, out TokenType type))
         {
@@ -156,12 +147,21 @@ public class Lexer
 
     /// <summary>
     /// Разбирает литерал целого числа.
-    /// Возвращает Error, если:
-    /// 1) после литерала идёт буква или "_"
-    /// 2) многозначный литерал начинается с нуля
-    /// 3) значение выходит за пределы типа int
+    /// Читает цифры и проверяет, что после литерала нет буквы или "_" и передает разбор в ParseIntLiteral.
     /// </summary>
-    private Token ParseIntLiteral()
+    private Token ParseNumberLiteral()
+    {
+        string digits = ReadDigits();
+        if (IsIdentifierStart(_scanner.Peek()))
+        {
+            string invalid = digits + ReadIdentifier();
+            return new Token(TokenType.InvalidNumber, invalid);
+        }
+
+        return ParseIntLiteral(digits);
+    }
+
+    private string ReadDigits()
     {
         StringBuilder sb = new();
         for (char ch = _scanner.Peek(); char.IsAsciiDigit(ch); ch = _scanner.Peek())
@@ -170,38 +170,52 @@ public class Lexer
             _scanner.Advance();
         }
 
-        char next = _scanner.Peek();
-        if (char.IsAsciiLetter(next) || next == '_')
-        {
-            for (char ch = _scanner.Peek();
-                 char.IsAsciiLetter(ch) || ch == '_' || char.IsAsciiDigit(ch);
-                 ch = _scanner.Peek())
-            {
-                sb.Append(ch);
-                _scanner.Advance();
-            }
+        return sb.ToString();
+    }
 
-            return new Token(TokenType.Error, sb.ToString());
+    private string ReadIdentifier()
+    {
+        StringBuilder sb = new();
+        for (char ch = _scanner.Peek();
+             char.IsAsciiLetter(ch) || ch == '_' || char.IsAsciiDigit(ch);
+             ch = _scanner.Peek())
+        {
+            sb.Append(ch);
+            _scanner.Advance();
         }
 
-        string digits = sb.ToString();
+        return sb.ToString();
+    }
 
+    /// <summary>
+    /// Разбирает строку цифр в int.
+    /// Возвращает InvalidNumber, если:
+    /// 1) многозначный литерал начинается с нуля
+    /// 2) значение выходит за пределы типа int
+    /// </summary>
+    private Token ParseIntLiteral(string digits)
+    {
         if (digits.Length > 1 && digits[0] == '0')
         {
-            return new Token(TokenType.Error, digits);
+            return new Token(TokenType.InvalidNumber, digits);
         }
 
         if (!int.TryParse(digits, CultureInfo.InvariantCulture, out int value))
         {
-            return new Token(TokenType.Error, digits);
+            return new Token(TokenType.InvalidNumber, digits);
         }
 
         return new Token(TokenType.IntLiteral, value);
     }
 
+    private static bool IsIdentifierStart(char ch)
+    {
+        return char.IsAsciiLetter(ch) || ch == '_';
+    }
+
     /// <summary>
     /// Разбирает литерал строки.
-    /// Возвращает Error, если:
+    /// Возвращает ошибку IncompleteString, если:
     /// 1) встречает неизвестную escape-последовательность
     /// 2) у строки нет закрывающей кавычки
     /// 3) внутри строки встречается LF или CR
@@ -215,9 +229,9 @@ public class Lexer
 
         for (char ch = _scanner.Peek(); ch != '"'; ch = _scanner.Peek())
         {
-            if (_scanner.IsEnd() || ch == '\n' || ch == '\r')
+            if (_scanner.IsEnd() || IsNewLine(ch))
             {
-                return new Token(TokenType.Error, valueBuilder.ToString());
+                return new Token(TokenType.IncompleteString, valueBuilder.ToString());
             }
 
             if (ch == '\\')
@@ -239,7 +253,7 @@ public class Lexer
 
         if (hasError)
         {
-            return new Token(TokenType.Error, valueBuilder.ToString());
+            return new Token(TokenType.InvalidEscape, valueBuilder.ToString());
         }
 
         return new Token(TokenType.StringLiteral, valueBuilder.ToString());
@@ -344,7 +358,7 @@ public class Lexer
                     return new Token(TokenType.And);
                 }
 
-                return new Token(TokenType.Error, "&");
+                return new Token(TokenType.UnknownSymbol, "&");
 
             case '|':
                 _scanner.Advance();
@@ -354,7 +368,7 @@ public class Lexer
                     return new Token(TokenType.Or);
                 }
 
-                return new Token(TokenType.Error, "|");
+                return new Token(TokenType.UnknownSymbol, "|");
 
             case '(':
                 _scanner.Advance();
@@ -394,7 +408,7 @@ public class Lexer
         }
 
         _scanner.Advance();
-        return new Token(TokenType.Error, ch.ToString());
+        return new Token(TokenType.UnknownSymbol, ch.ToString());
     }
 
     /// <summary>
@@ -404,12 +418,7 @@ public class Lexer
     {
         while (true)
         {
-            if (SkipWhiteSpace())
-            {
-                continue;
-            }
-
-            if (SkipLineComment())
+            if (SkipWhiteSpace() || SkipLineComment())
             {
                 continue;
             }
@@ -443,7 +452,7 @@ public class Lexer
             _scanner.Advance();
             _scanner.Advance();
 
-            while (!_scanner.IsEnd() && _scanner.Peek() != '\n' && _scanner.Peek() != '\r')
+            while (!_scanner.IsEnd() && !IsNewLine(_scanner.Peek()))
             {
                 _scanner.Advance();
             }
@@ -460,5 +469,13 @@ public class Lexer
     private static bool IsWhiteSpace(char ch)
     {
         return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f';
+    }
+
+    /// <summary>
+    /// Проверяет, является ли символ переводом строки.
+    /// </summary>
+    private static bool IsNewLine(char ch)
+    {
+        return ch == '\n' || ch == '\r';
     }
 }

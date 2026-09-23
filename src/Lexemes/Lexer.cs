@@ -155,7 +155,7 @@ public class Lexer
         if (IsIdentifierStart(_scanner.Peek()))
         {
             string invalid = digits + ReadIdentifier();
-            return new Token(TokenType.InvalidNumber, invalid);
+            return new Token(TokenType.InvalidNumberError, invalid);
         }
 
         return ParseIntLiteral(digits);
@@ -189,7 +189,7 @@ public class Lexer
 
     /// <summary>
     /// Разбирает строку цифр в int.
-    /// Возвращает InvalidNumber, если:
+    /// Возвращает InvalidNumberError, если:
     /// 1) многозначный литерал начинается с нуля
     /// 2) значение выходит за пределы типа int
     /// </summary>
@@ -197,12 +197,12 @@ public class Lexer
     {
         if (digits.Length > 1 && digits[0] == '0')
         {
-            return new Token(TokenType.InvalidNumber, digits);
+            return new Token(TokenType.InvalidNumberError, digits);
         }
 
         if (!int.TryParse(digits, CultureInfo.InvariantCulture, out int value))
         {
-            return new Token(TokenType.InvalidNumber, digits);
+            return new Token(TokenType.InvalidNumberError, digits);
         }
 
         return new Token(TokenType.IntLiteral, value);
@@ -215,7 +215,7 @@ public class Lexer
 
     /// <summary>
     /// Разбирает литерал строки.
-    /// Возвращает ошибку IncompleteString, если:
+    /// Возвращает ошибку IncompleteStringError, если:
     /// 1) встречает неизвестную escape-последовательность
     /// 2) у строки нет закрывающей кавычки
     /// 3) внутри строки встречается LF или CR
@@ -231,7 +231,7 @@ public class Lexer
         {
             if (_scanner.IsEnd() || IsNewLine(ch))
             {
-                return new Token(TokenType.IncompleteString, valueBuilder.ToString());
+                return new Token(TokenType.IncompleteStringError, valueBuilder.ToString());
             }
 
             if (ch == '\\')
@@ -253,7 +253,7 @@ public class Lexer
 
         if (hasError)
         {
-            return new Token(TokenType.InvalidEscape, valueBuilder.ToString());
+            return new Token(TokenType.InvalidEscapeError, valueBuilder.ToString());
         }
 
         return new Token(TokenType.StringLiteral, valueBuilder.ToString());
@@ -358,7 +358,7 @@ public class Lexer
                     return new Token(TokenType.And);
                 }
 
-                return new Token(TokenType.UnknownSymbol, "&");
+                return new Token(TokenType.UnknownSymbolError, "&");
 
             case '|':
                 _scanner.Advance();
@@ -368,7 +368,7 @@ public class Lexer
                     return new Token(TokenType.Or);
                 }
 
-                return new Token(TokenType.UnknownSymbol, "|");
+                return new Token(TokenType.UnknownSymbolError, "|");
 
             case '(':
                 _scanner.Advance();
@@ -408,7 +408,7 @@ public class Lexer
         }
 
         _scanner.Advance();
-        return new Token(TokenType.UnknownSymbol, ch.ToString());
+        return new Token(TokenType.UnknownSymbolError, ch.ToString());
     }
 
     /// <summary>

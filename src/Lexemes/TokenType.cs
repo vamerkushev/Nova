@@ -252,13 +252,24 @@ public enum TokenType
     // Служебные
 
     /// <summary>
-    /// Недопустимая лексема.
+    /// Неверное число.
     /// </summary>
-    Error,
-    InvalidNumber,
-    IncompleteString,
-    InvalidEscape,
-    UnknownSymbol,
+    InvalidNumberError,
+
+    /// <summary>
+    /// Строка не прочитана до конца.
+    /// </summary>
+    IncompleteStringError,
+
+    /// <summary>
+    /// Ошибка разбора escape-последовательности.
+    /// </summary>
+    InvalidEscapeError,
+
+    /// <summary>
+    /// Неизвестный символ.
+    /// </summary>
+    UnknownSymbolError,
 
     /// <summary>
     /// Конец потока токенов.

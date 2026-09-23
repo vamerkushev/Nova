@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ExampleLib/ExampleLib.csproj" />
-    <Project Path="src/Lexemes/Lexemes.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ExampleLib.UnitTests/ExampleLib.UnitTests.csproj" />

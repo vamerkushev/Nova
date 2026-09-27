@@ -59,7 +59,7 @@ public class TokenValue
             {
                 string s => other._value is string os && s == os,
                 int i => other._value is int oi && i == oi,
-                _ => throw new NotImplementedException(),
+                _ => false,
             };
         }
 

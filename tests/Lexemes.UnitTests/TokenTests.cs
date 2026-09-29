@@ -80,11 +80,28 @@ public class TokenTests
     }
 
     [Fact]
+    public void Negative_Number_Token_ToString()
+    {
+        Token token = new Token(TokenType.IntLiteral, -10);
+
+        Assert.Equal("IntLiteral (-10)", token.ToString());
+    }
+
+    [Fact]
     public void Equal_Tokens_HashCode()
     {
         Token token1 = new Token(TokenType.Identifier, "abc");
         Token token2 = new Token(TokenType.Identifier, "abc");
 
         Assert.Equal(token1.GetHashCode(), token2.GetHashCode());
+    }
+
+    [Fact]
+    public void Not_Equal_Tokens_HashCode()
+    {
+        Token token1 = new Token(TokenType.Identifier, "abc");
+        Token token2 = new Token(TokenType.Identifier, "def");
+
+        Assert.NotEqual(token1.GetHashCode(), token2.GetHashCode());
     }
 }

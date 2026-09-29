@@ -110,4 +110,12 @@ public class TokenValueTests
 
         Assert.False(value.Equals(null));
     }
+
+    [Fact]
+    public void Convert_InvalidString_To_Int_ThrowsFormatException()
+    {
+        TokenValue value = new TokenValue("abc");
+
+        Assert.Throws<FormatException>(() => value.ToInt());
+    }
 }

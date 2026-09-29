@@ -39,6 +39,14 @@ public class LexerTests
     }
 
     [Fact]
+    public void Skip_Form_Feed_Parse_Token()
+    {
+        Lexer lexer = new Lexer("\f pulsar");
+
+        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
+    }
+
+    [Fact]
     public void Skips_Comment_On_Line_Parse_Token()
     {
         Lexer lexer = new Lexer("// comment\npulsar");
@@ -100,156 +108,112 @@ public class LexerTests
         Assert.Equal("_var", token.Value!.ToString());
     }
 
-    [Fact]
-    public void Parse_Token_Pulsar()
+    [Theory]
+    [InlineData("pulsar", TokenType.Pulsar)]
+    [InlineData("particle", TokenType.Particle)]
+    [InlineData("galaxy", TokenType.Galaxy)]
+    [InlineData("observe", TokenType.Observe)]
+    [InlineData("ignore", TokenType.Ignore)]
+    [InlineData("spin", TokenType.Spin)]
+    [InlineData("escape", TokenType.Escape)]
+    [InlineData("warp", TokenType.Warp)]
+    [InlineData("pulse", TokenType.Pulse)]
+    [InlineData("quantum", TokenType.Quantum)]
+    [InlineData("dipole", TokenType.Dipole)]
+    [InlineData("wave", TokenType.Wave)]
+    [InlineData("vacuum", TokenType.Vacuum)]
+    [InlineData("matter", TokenType.Matter)]
+    [InlineData("antimatter", TokenType.Antimatter)]
+    [InlineData("transmit", TokenType.Transmit)]
+    [InlineData("transmitln", TokenType.Transmitln)]
+    [InlineData("receiveParticle", TokenType.ReceiveParticle)]
+    [InlineData("magnitude", TokenType.Magnitude)]
+    public void Parse_Token(string code, TokenType tokenType)
     {
-        Lexer lexer = new Lexer("pulsar");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
+        Assert.Equal(tokenType, lexer.ParseToken().Type);
     }
 
-    [Fact]
-    public void Parse_Token_Particle()
+    [Theory]
+    [InlineData("Pulsar")]
+    [InlineData("Particle")]
+    [InlineData("Galaxy")]
+    [InlineData("Observe")]
+    [InlineData("Ignore")]
+    [InlineData("Spin")]
+    [InlineData("Escape")]
+    [InlineData("Warp")]
+    [InlineData("Pulse")]
+    [InlineData("Quantum")]
+    [InlineData("Dipole")]
+    [InlineData("Wave")]
+    [InlineData("Vacuum")]
+    [InlineData("Matter")]
+    [InlineData("Antimatter")]
+    [InlineData("Transmit")]
+    [InlineData("Transmitln")]
+    [InlineData("ReceiveParticle")]
+    [InlineData("Magnitude")]
+    public void Parse_First_Upper_Letter_Token(string code)
     {
-        Lexer lexer = new Lexer("particle");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Particle, lexer.ParseToken().Type);
+        Assert.Equal(TokenType.Identifier, lexer.ParseToken().Type);
     }
 
-    [Fact]
-    public void Parse_Token_Galaxy()
+    [Theory]
+    [InlineData("pUlSaR")]
+    [InlineData("pArTiClE")]
+    [InlineData("gAlAxY")]
+    [InlineData("oBsErVe")]
+    [InlineData("iGnOrE")]
+    [InlineData("sPiN")]
+    [InlineData("eScApE")]
+    [InlineData("wArP")]
+    [InlineData("pUlSe")]
+    [InlineData("qUaNtUm")]
+    [InlineData("dIpOlE")]
+    [InlineData("wAvE")]
+    [InlineData("vAcUuM")]
+    [InlineData("mAtTeR")]
+    [InlineData("aNtImAtTeR")]
+    [InlineData("tRaNsMiT")]
+    [InlineData("tRaNsMiTlN")]
+    [InlineData("rEcEiVePaRtIcLe")]
+    [InlineData("mAgNiTuDe")]
+    public void Parse_Different_Case_Token(string code)
     {
-        Lexer lexer = new Lexer("galaxy");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Galaxy, lexer.ParseToken().Type);
+        Assert.Equal(TokenType.Identifier, lexer.ParseToken().Type);
     }
 
-    [Fact]
-    public void Parse_Token_Observe()
+    [Theory]
+    [InlineData("PULSAR")]
+    [InlineData("PARTICLE")]
+    [InlineData("GALAXY")]
+    [InlineData("OBSERVE")]
+    [InlineData("IGNORE")]
+    [InlineData("SPIN")]
+    [InlineData("ESCAPE")]
+    [InlineData("WARP")]
+    [InlineData("PULSE")]
+    [InlineData("QUANTUM")]
+    [InlineData("DIPOLE")]
+    [InlineData("WAVE")]
+    [InlineData("VACUUM")]
+    [InlineData("MATTER")]
+    [InlineData("ANTIMATTER")]
+    [InlineData("TRANSMIT")]
+    [InlineData("TRANSMITLN")]
+    [InlineData("RECEIVEPARTICLE")]
+    [InlineData("MAGNITUDE")]
+    public void Parse_Upper_Case_Token(string code)
     {
-        Lexer lexer = new Lexer("observe");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Observe, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Ignore()
-    {
-        Lexer lexer = new Lexer("ignore");
-
-        Assert.Equal(TokenType.Ignore, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Spin()
-    {
-        Lexer lexer = new Lexer("spin");
-
-        Assert.Equal(TokenType.Spin, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Escape()
-    {
-        Lexer lexer = new Lexer("escape");
-
-        Assert.Equal(TokenType.Escape, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Warp()
-    {
-        Lexer lexer = new Lexer("warp");
-
-        Assert.Equal(TokenType.Warp, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Pulse()
-    {
-        Lexer lexer = new Lexer("pulse");
-
-        Assert.Equal(TokenType.Pulse, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Quantum()
-    {
-        Lexer lexer = new Lexer("quantum");
-
-        Assert.Equal(TokenType.Quantum, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Dipole()
-    {
-        Lexer lexer = new Lexer("dipole");
-
-        Assert.Equal(TokenType.Dipole, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Wave()
-    {
-        Lexer lexer = new Lexer("wave");
-
-        Assert.Equal(TokenType.Wave, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Vacuum()
-    {
-        Lexer lexer = new Lexer("vacuum");
-
-        Assert.Equal(TokenType.Vacuum, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Matter()
-    {
-        Lexer lexer = new Lexer("matter");
-
-        Assert.Equal(TokenType.Matter, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Antimatter()
-    {
-        Lexer lexer = new Lexer("antimatter");
-
-        Assert.Equal(TokenType.Antimatter, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Transmit()
-    {
-        Lexer lexer = new Lexer("transmit");
-
-        Assert.Equal(TokenType.Transmit, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Transmitln()
-    {
-        Lexer lexer = new Lexer("transmitln");
-
-        Assert.Equal(TokenType.Transmitln, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Receive_Particle()
-    {
-        Lexer lexer = new Lexer("receiveParticle");
-
-        Assert.Equal(TokenType.ReceiveParticle, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Token_Magnitude()
-    {
-        Lexer lexer = new Lexer("magnitude");
-
-        Assert.Equal(TokenType.Magnitude, lexer.ParseToken().Type);
+        Assert.Equal(TokenType.Identifier, lexer.ParseToken().Type);
     }
 
     [Fact]
@@ -260,6 +224,16 @@ public class LexerTests
 
         Assert.Equal(TokenType.IntLiteral, token.Type);
         Assert.Equal(0, token.Value!.ToInt());
+    }
+
+    [Fact]
+    public void Parse_Double_Digit_0()
+    {
+        Lexer lexer = new Lexer("00");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal("00", token.Value!.ToString());
     }
 
     [Fact]
@@ -283,6 +257,54 @@ public class LexerTests
     }
 
     [Fact]
+    public void First_Dot_On_Number()
+    {
+        Lexer lexer = new Lexer(".15");
+
+        Token token1 = lexer.ParseToken();
+        Assert.Equal(TokenType.Dot, token1.Type);
+        Assert.Null(token1.Value);
+
+        Token token2 = lexer.ParseToken();
+        Assert.Equal(TokenType.IntLiteral, token2.Type);
+        Assert.Equal(15, token2.Value!.ToInt());
+    }
+
+    [Fact]
+    public void Last_Dot_In_Number()
+    {
+        Lexer lexer = new Lexer("15.");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.IntLiteral, token.Type);
+        Assert.Equal("15", token.Value!.ToString());
+    }
+
+    [Fact]
+    public void First_Comma_On_Number()
+    {
+        Lexer lexer = new Lexer(",15");
+
+        Token token1 = lexer.ParseToken();
+        Assert.Equal(TokenType.Comma, token1.Type);
+        Assert.Null(token1.Value);
+
+        Token token2 = lexer.ParseToken();
+        Assert.Equal(TokenType.IntLiteral, token2.Type);
+        Assert.Equal(15, token2.Value!.ToInt());
+    }
+
+    [Fact]
+    public void Last_Comma_In_Number()
+    {
+        Lexer lexer = new Lexer("15,");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.IntLiteral, token.Type);
+        Assert.Equal("15", token.Value!.ToString());
+    }
+
+    [Fact]
     public void Number_Followed_By_Identifier()
     {
         Lexer lexer = new Lexer("123abc");
@@ -303,12 +325,32 @@ public class LexerTests
     }
 
     [Fact]
+    public void Underscore_Followed_By_Number()
+    {
+        Lexer lexer = new Lexer("_123");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.Identifier, token.Type);
+        Assert.Equal("_123", token.Value!.ToString());
+    }
+
+    [Fact]
     public void Overflow_Int()
     {
         Lexer lexer = new Lexer("9999999999999");
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.InvalidNumber, token.Type);
+    }
+
+    [Fact]
+    public void Max_Int_Minus_One_Value()
+    {
+        Lexer lexer = new Lexer("2147483646");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.IntLiteral, token.Type);
+        Assert.Equal(int.MaxValue - 1, token.Value!.ToInt());
     }
 
     [Fact]
@@ -319,6 +361,16 @@ public class LexerTests
 
         Assert.Equal(TokenType.IntLiteral, token.Type);
         Assert.Equal(int.MaxValue, token.Value!.ToInt());
+    }
+
+    [Fact]
+    public void Max_Int_Plus_One_Value()
+    {
+        Lexer lexer = new Lexer("2147483648");
+        Token token = lexer.ParseToken();
+
+        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal("2147483648", token.Value!.ToString());
     }
 
     [Fact]
@@ -451,227 +503,74 @@ public class LexerTests
         Assert.Equal("hel", token.Value!.ToString());
     }
 
-    [Fact]
-    public void Lexer_Parse_Token_Plus()
+    [Theory]
+    [InlineData("+", TokenType.Plus)]
+    [InlineData("-", TokenType.Minus)]
+    [InlineData("*", TokenType.Multiply)]
+    [InlineData("/", TokenType.Divide)]
+    [InlineData("%", TokenType.Modulo)]
+    [InlineData("(", TokenType.OpenParenthesis)]
+    [InlineData(")", TokenType.CloseParenthesis)]
+    [InlineData("{", TokenType.OpenBrace)]
+    [InlineData("}", TokenType.CloseBrace)]
+    [InlineData("[", TokenType.OpenBracket)]
+    [InlineData("]", TokenType.CloseBracket)]
+    [InlineData(".", TokenType.Dot)]
+    [InlineData(",", TokenType.Comma)]
+    [InlineData(";", TokenType.Semicolon)]
+    [InlineData(":", TokenType.Colon)]
+    [InlineData("<", TokenType.LessThan)]
+    [InlineData("<=", TokenType.LessThanOrEqual)]
+    [InlineData(">", TokenType.GreaterThan)]
+    [InlineData(">=", TokenType.GreaterThanOrEqual)]
+    [InlineData("==", TokenType.Equal)]
+    [InlineData("=", TokenType.Assign)]
+    [InlineData("!", TokenType.Not)]
+    [InlineData("!=", TokenType.NotEqual)]
+    [InlineData("&&", TokenType.And)]
+    [InlineData("||", TokenType.Or)]
+    [InlineData("&", TokenType.UnknownSymbol)]
+    [InlineData("@", TokenType.UnknownSymbol)]
+    [InlineData("|", TokenType.UnknownSymbol)]
+    public void Lexer_Parse_Token(string code, TokenType tokenType)
     {
-        Lexer lexer = new Lexer("+");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Plus, lexer.ParseToken().Type);
+        Assert.Equal(tokenType, lexer.ParseToken().Type);
     }
 
-    [Fact]
-    public void Lexer_Parse_Token_Minus()
+    [Theory]
+    [InlineData("===", TokenType.Equal, TokenType.Assign)]
+    [InlineData("!==", TokenType.NotEqual, TokenType.Assign)]
+    [InlineData(">>", TokenType.GreaterThan, TokenType.GreaterThan)]
+    [InlineData("<<", TokenType.LessThan, TokenType.LessThan)]
+    [InlineData("=>", TokenType.Assign, TokenType.GreaterThan)]
+    [InlineData("=<", TokenType.Assign, TokenType.LessThan)]
+    public void Lexer_Parse_Invalid_Token(string code, TokenType tokenType1, TokenType tokenType2)
     {
-        Lexer lexer = new Lexer("-");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Minus, lexer.ParseToken().Type);
+        Token token1 = lexer.ParseToken();
+        Assert.Equal(tokenType1, token1.Type);
+        Assert.Null(token1.Value);
+
+        Token token2 = lexer.ParseToken();
+        Assert.Equal(tokenType2, token2.Type);
+        Assert.Null(token1.Value);
     }
 
-    [Fact]
-    public void Lexer_Parse_Token_Multiply()
+    [Theory]
+    [InlineData("--5", TokenType.Minus, TokenType.Minus)]
+    [InlineData("+5", TokenType.Plus, TokenType.IntLiteral)]
+    public void Lexer_Parse_Invalid_Maths_Token(string code, TokenType tokenType1, TokenType tokenType2)
     {
-        Lexer lexer = new Lexer("*");
+        Lexer lexer = new Lexer(code);
 
-        Assert.Equal(TokenType.Multiply, lexer.ParseToken().Type);
-    }
+        Token token1 = lexer.ParseToken();
+        Assert.Equal(tokenType1, token1.Type);
+        Assert.Null(token1.Value);
 
-    [Fact]
-    public void Lexer_Parse_Token_Divide()
-    {
-        Lexer lexer = new Lexer("/");
-
-        Assert.Equal(TokenType.Divide, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Modulo()
-    {
-        Lexer lexer = new Lexer("%");
-
-        Assert.Equal(TokenType.Modulo, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_OpenParenthesis()
-    {
-        Lexer lexer = new Lexer("(");
-
-        Assert.Equal(TokenType.OpenParenthesis, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_CloseParenthesis()
-    {
-        Lexer lexer = new Lexer(")");
-
-        Assert.Equal(TokenType.CloseParenthesis, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_OpenBracket()
-    {
-        Lexer lexer = new Lexer("[");
-
-        Assert.Equal(TokenType.OpenBracket, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_CloseBracket()
-    {
-        Lexer lexer = new Lexer("]");
-
-        Assert.Equal(TokenType.CloseBracket, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_OpenBrace()
-    {
-        Lexer lexer = new Lexer("{");
-
-        Assert.Equal(TokenType.OpenBrace, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_CloseBrace()
-    {
-        Lexer lexer = new Lexer("}");
-
-        Assert.Equal(TokenType.CloseBrace, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Semicolon()
-    {
-        Lexer lexer = new Lexer(";");
-
-        Assert.Equal(TokenType.Semicolon, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Dot()
-    {
-        Lexer lexer = new Lexer(".");
-
-        Assert.Equal(TokenType.Dot, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Comma()
-    {
-        Lexer lexer = new Lexer(",");
-
-        Assert.Equal(TokenType.Comma, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Colon()
-    {
-        Lexer lexer = new Lexer(":");
-
-        Assert.Equal(TokenType.Colon, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_LessThan()
-    {
-        Lexer lexer = new Lexer("<");
-
-        Assert.Equal(TokenType.LessThan, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_LessThanOrEqual()
-    {
-        Lexer lexer = new Lexer("<=");
-
-        Assert.Equal(TokenType.LessThanOrEqual, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_GreaterThan()
-    {
-        Lexer lexer = new Lexer(">");
-
-        Assert.Equal(TokenType.GreaterThan, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_GreaterThanOrEqual()
-    {
-        Lexer lexer = new Lexer(">=");
-
-        Assert.Equal(TokenType.GreaterThanOrEqual, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Equal()
-    {
-        Lexer lexer = new Lexer("==");
-
-        Assert.Equal(TokenType.Equal, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Assign()
-    {
-        Lexer lexer = new Lexer("=");
-
-        Assert.Equal(TokenType.Assign, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Not()
-    {
-        Lexer lexer = new Lexer("!");
-
-        Assert.Equal(TokenType.Not, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_NotEqual()
-    {
-        Lexer lexer = new Lexer("!=");
-
-        Assert.Equal(TokenType.NotEqual, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_And()
-    {
-        Lexer lexer = new Lexer("&&");
-
-        Assert.Equal(TokenType.And, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Or()
-    {
-        Lexer lexer = new Lexer("||");
-
-        Assert.Equal(TokenType.Or, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Unknown_Symbol1()
-    {
-        Lexer lexer = new Lexer("@");
-
-        Assert.Equal(TokenType.UnknownSymbol, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Unknown_Symbol2()
-    {
-        Lexer lexer = new Lexer("|");
-
-        Assert.Equal(TokenType.UnknownSymbol, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Lexer_Parse_Token_Unknown_Symbol3()
-    {
-        Lexer lexer = new Lexer("&");
-
-        Assert.Equal(TokenType.UnknownSymbol, lexer.ParseToken().Type);
+        Token token2 = lexer.ParseToken();
+        Assert.Equal(tokenType2, token2.Type);
     }
 }

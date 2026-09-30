@@ -1,16 +1,12 @@
 # NOVA
 # Проект по созданию интерпретаора на C#
 
+На текущей итерации реализован лексический анализатор.
+
+Спецификация языка: https://github.com/MerBasNik/Nova/blob/iteration_1/docs/specification.md
+
+
 Шаблон предназначен для .NET 10 (C# 14): https://dotnet.microsoft.com/en-us/download/dotnet/10.0
-
-## Клонирование проекта
-
-Клонирование без авторизации в SourceCraft:
-
-```bash
-# Клонируем репозиторий в каталог compiler/
-git clone https://github.com/MerBasNik/Nova
-```
 
 ## Сборка
 
@@ -79,5 +75,3 @@ git rm -r tests/ExampleLib.UnitTests/
 
 * Статические анализаторы подключены в файле `Directory.Build.props` — система сборки MSBuild воспринимает этот файл как общие параметры сборки всего проекта;
 * В корне проекта есть файл `.editorconfig` с настройками статических анализаторов
-
-Вы можете менять файл `.editorconfig` — но только при условии, что это не снизит качество кода.

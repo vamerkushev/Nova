@@ -232,7 +232,7 @@ public class LexerTests
         Lexer lexer = new Lexer("00");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
         Assert.Equal("00", token.Value!.ToString());
     }
 
@@ -252,7 +252,7 @@ public class LexerTests
         Lexer lexer = new Lexer("015");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
         Assert.Equal("015", token.Value!.ToString());
     }
 
@@ -310,7 +310,7 @@ public class LexerTests
         Lexer lexer = new Lexer("123abc");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
         Assert.Equal("123abc", token.Value!.ToString());
     }
 
@@ -320,7 +320,7 @@ public class LexerTests
         Lexer lexer = new Lexer("123_");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
         Assert.Equal("123_", token.Value!.ToString());
     }
 
@@ -340,7 +340,7 @@ public class LexerTests
         Lexer lexer = new Lexer("9999999999999");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class LexerTests
         Lexer lexer = new Lexer("2147483648");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidNumber, token.Type);
+        Assert.Equal(TokenType.InvalidNumberError, token.Type);
         Assert.Equal("2147483648", token.Value!.ToString());
     }
 
@@ -469,7 +469,7 @@ public class LexerTests
         Lexer lexer = new Lexer("\"\\x\"");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.InvalidEscape, token.Type);
+        Assert.Equal(TokenType.InvalidEscapeError, token.Type);
         Assert.Equal("\\x", token.Value!.ToString());
     }
 
@@ -479,7 +479,7 @@ public class LexerTests
         Lexer lexer = new Lexer("\"abc");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.IncompleteString, token.Type);
+        Assert.Equal(TokenType.IncompleteStringError, token.Type);
         Assert.Equal("abc", token.Value!.ToString());
     }
 
@@ -489,7 +489,7 @@ public class LexerTests
         Lexer lexer = new Lexer("\"hel\nlo\"");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.IncompleteString, token.Type);
+        Assert.Equal(TokenType.IncompleteStringError, token.Type);
         Assert.Equal("hel", token.Value!.ToString());
     }
 
@@ -499,7 +499,7 @@ public class LexerTests
         Lexer lexer = new Lexer("\"hel\rlo\"");
         Token token = lexer.ParseToken();
 
-        Assert.Equal(TokenType.IncompleteString, token.Type);
+        Assert.Equal(TokenType.IncompleteStringError, token.Type);
         Assert.Equal("hel", token.Value!.ToString());
     }
 
@@ -529,9 +529,9 @@ public class LexerTests
     [InlineData("!=", TokenType.NotEqual)]
     [InlineData("&&", TokenType.And)]
     [InlineData("||", TokenType.Or)]
-    [InlineData("&", TokenType.UnknownSymbol)]
-    [InlineData("@", TokenType.UnknownSymbol)]
-    [InlineData("|", TokenType.UnknownSymbol)]
+    [InlineData("&", TokenType.UnknownSymbolError)]
+    [InlineData("@", TokenType.UnknownSymbolError)]
+    [InlineData("|", TokenType.UnknownSymbolError)]
     public void Lexer_Parse_Token(string code, TokenType tokenType)
     {
         Lexer lexer = new Lexer(code);

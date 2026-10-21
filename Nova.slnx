@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Lexemes/Lexemes.csproj" />
+    <Project Path="src/Parsing/Parsing.csproj" />
     <Project Path="src/VirtualMachine/VirtualMachine.csproj" />
   </Folder>
   <Folder Name="/tests/">

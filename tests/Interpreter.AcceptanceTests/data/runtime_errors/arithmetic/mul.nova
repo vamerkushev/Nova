@@ -1,0 +1,5 @@
+pulsar bigbang(): vacuum {
+    transmitln(1);
+    transmitln(65536 * 32768);
+    transmitln(2);
+}

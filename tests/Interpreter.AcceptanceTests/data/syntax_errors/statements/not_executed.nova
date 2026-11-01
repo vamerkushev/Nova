@@ -1,0 +1,5 @@
+pulsar bigbang(): vacuum {
+    transmitln(1);
+    transmitln(receiveParticle());
+    transmitln(2 +);
+}

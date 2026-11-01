@@ -1,0 +1,8 @@
+pulsar bigbang(): vacuum {
+    transmitln(10 - 3 - 2);
+    transmitln(100 / 10 / 5);
+    transmitln(17 % 10 % 4);
+    transmitln(2 * 9 / 4);
+    transmitln(9 / 4 * 2);
+    transmitln(1 - 2 + 3);
+}

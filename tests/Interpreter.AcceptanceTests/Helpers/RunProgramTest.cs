@@ -1,8 +1,6 @@
 using Interpreter.AcceptanceTests.TestDoubles;
 
-using Nova.Parsing;
-using Nova.VirtualMachine;
-using Nova.VirtualMachine.Instructions;
+using Nova.Interpreter;
 
 namespace Interpreter.AcceptanceTests.Helpers;
 
@@ -21,8 +19,6 @@ public static class RunProgramTest
     {
         string code = File.ReadAllText(Path.Combine(TestDataDirectory, path));
 
-        IReadOnlyList<Instruction> instructions = new Parser(code).ParseProgram();
-        NovaVm vm = new(environment, instructions);
-        vm.RunProgram();
+        new NovaInterpreter(environment).Run(code);
     }
 }

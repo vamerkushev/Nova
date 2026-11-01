@@ -19,8 +19,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Parsing\Parsing.csproj" />
-    <ProjectReference Include="..\..\src\VirtualMachine\VirtualMachine.csproj" />
+    <ProjectReference Include="..\..\src\Interpreter\Interpreter.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="data\**\*.nova" CopyToOutputDirectory="PreserveNewest" />

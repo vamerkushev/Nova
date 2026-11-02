@@ -10,13 +10,7 @@ namespace Interpreter.AcceptanceTests;
 public class RuntimeErrorsTests
 {
     [Theory]
-    [InlineData("add", "1\n", "Integer overflow")]
-    [InlineData("sub", "1\n", "Integer overflow")]
-    [InlineData("mul", "1\n", "Integer overflow")]
-    [InlineData("div", "1\n", "Integer overflow")]
-    [InlineData("negate", "1\n", "Integer overflow")]
-    [InlineData("div_by_zero", "1\n", "Division by zero")]
-    [InlineData("mod_by_zero", "1\n", "Division by zero")]
+    [MemberData(nameof(GetFailsOnArithmeticErrorData))]
     public void Fails_On_Arithmetic_Error(string fileName, string expectedOutput, string expectedMessage)
     {
         FakeEnvironment environment = new();
@@ -28,12 +22,22 @@ public class RuntimeErrorsTests
         Assert.Equal(expectedOutput, environment.Output);
     }
 
+    public static TheoryData<string, string, string> GetFailsOnArithmeticErrorData()
+    {
+        return new TheoryData<string, string, string>
+        {
+            { "add", "1\n", "Integer overflow" },
+            { "sub", "1\n", "Integer overflow" },
+            { "mul", "1\n", "Integer overflow" },
+            { "div", "1\n", "Integer overflow" },
+            { "negate", "1\n", "Integer overflow" },
+            { "div_by_zero", "1\n", "Division by zero" },
+            { "mod_by_zero", "1\n", "Division by zero" },
+        };
+    }
+
     [Theory]
-    [InlineData("read_number", "", "0\n", "Unexpected end of input")]
-    [InlineData("read_number", "abc", "0\n", "Invalid integer input: \"abc\"")]
-    [InlineData("read_number", "-", "0\n", "Invalid integer input: \"-\"")]
-    [InlineData("read_number", "+5", "0\n", "Invalid integer input: \"+5\"")]
-    [InlineData("read_number", "2147483648", "0\n", "Integer input is out of range: \"2147483648\"")]
+    [MemberData(nameof(GetFailsOnInvalidInputData))]
     public void Fails_On_Invalid_Input(string fileName, string input, string expectedOutput, string expectedMessage)
     {
         FakeEnvironment environment = new(input);
@@ -43,5 +47,17 @@ public class RuntimeErrorsTests
 
         Assert.Equal(expectedMessage, exception.Message);
         Assert.Equal(expectedOutput, environment.Output);
+    }
+
+    public static TheoryData<string, string, string, string> GetFailsOnInvalidInputData()
+    {
+        return new TheoryData<string, string, string, string>
+        {
+            { "read_number", "", "0\n", "Unexpected end of input" },
+            { "read_number", "abc", "0\n", "Invalid integer input: \"abc\"" },
+            { "read_number", "-", "0\n", "Invalid integer input: \"-\"" },
+            { "read_number", "+5", "0\n", "Invalid integer input: \"+5\"" },
+            { "read_number", "2147483648", "0\n", "Integer input is out of range: \"2147483648\"" },
+        };
     }
 }

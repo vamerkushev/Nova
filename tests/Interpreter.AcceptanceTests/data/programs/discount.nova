@@ -1,0 +1,3 @@
+pulsar bigbang(): vacuum {
+    transmitln(receiveParticle() * (100 - receiveParticle()) / 100);
+}

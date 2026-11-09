@@ -1,14 +1,34 @@
 # NOVA
 
-## Проект по созданию интерпретаnора на C#
+## Проект по созданию интерпретатора на C#
 
-На текущей итерации реализован лексический анализатор.
+На текущей итерации реализованы: лексический анализатор, парсер языка и стековая виртуальная машина.
 
-Спецификация языка: https://github.com/MerBasNik/Nova/blob/iteration_1/docs/specification.md
+**Документация:**
 
-Лексер: https://github.com/MerBasNik/Nova/blob/iteration_1/src/Lexemes
+Спецификация языка: https://github.com/MerBasNik/Nova/blob/iteration_2/docs/specification.md
 
-Тесты лексера: https://github.com/MerBasNik/Nova/tree/iteration_1/tests/Lexemes.UnitTests
+Спецификация виртуальной машины: https://github.com/MerBasNik/Nova/blob/iteration_2/docs/virtual-machine.md
+
+
+**Исходный код:**
+
+Лексер: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Lexemes
+
+Парсер: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Parsing
+
+VM: https://github.com/MerBasNik/Nova/tree/iteration_2/src/VirtualMachine
+
+Command Line Interface: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Interpreter
+
+
+**Тесты:**
+
+Тесты лексера: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/Lexemes.UnitTests
+
+Тесты VM: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/VirtualMachine.UnitTests
+
+Приемочные тесты: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/Interpreter.AcceptanceTests
 
 - - -
 

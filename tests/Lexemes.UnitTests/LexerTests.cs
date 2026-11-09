@@ -556,7 +556,7 @@ public class LexerTests
 
         Token token2 = lexer.ParseToken();
         Assert.Equal(tokenType2, token2.Type);
-        Assert.Null(token1.Value);
+        Assert.Null(token2.Value);
     }
 
     [Theory]

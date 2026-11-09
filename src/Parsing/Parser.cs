@@ -236,7 +236,7 @@ public class Parser
     }
 
     /// <summary>
-    /// Проверяет, что текущий токен — идентификатор с ожидаемым именем.
+    /// Проверяет, что текущий токен - идентификатор с ожидаемым именем.
     /// </summary>
     private void MatchIdentifier(string expectedName)
     {

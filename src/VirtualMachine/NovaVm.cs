@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 using Nova.VirtualMachine.Exceptions;
 using Nova.VirtualMachine.Instructions;
@@ -8,12 +8,12 @@ namespace Nova.VirtualMachine;
 public class NovaVm
 {
     private readonly IEnvironment _environment;
-    private readonly IReadOnlyList<Instruction> _instructions;
+    private readonly VmProgram _program;
+    private readonly Dictionary<int, VmFunction> _functionsByEntryPoint;
+    private readonly Value?[] _globals;
+    private readonly Stack<CallFrame> _callStack = new();
 
-    /// <summary>
-    /// Стек для вычисления выражений.
-    /// </summary>
-    private readonly Stack<Value> _evaluationStack;
+    private CallFrame _frame = new(0, 0, false);
 
     /// <summary>
     /// Указатель на следующую инструкцию.
@@ -21,29 +21,37 @@ public class NovaVm
     private int _instructionPointer;
 
     public NovaVm(IEnvironment environment, IReadOnlyList<Instruction> instructions)
+        : this(environment, new VmProgram(instructions, [], 0))
     {
-        _environment = environment;
-        _instructions = instructions;
-        _evaluationStack = new Stack<Value>();
-        _instructionPointer = 0;
     }
+
+    public NovaVm(IEnvironment environment, VmProgram program)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(program.GlobalCount);
+        _environment = environment;
+        _program = program;
+        _functionsByEntryPoint = program.Functions.ToDictionary(function => function.EntryPoint);
+        _globals = new Value?[program.GlobalCount];
+    }
+
+    private Stack<Value> EvaluationStack => _frame.EvaluationStack;
 
     /// <summary>
     /// Выполняет программу до инструкции Halt либо до конца списка инструкций.
     /// </summary>
     public void RunProgram()
     {
-        while (_instructionPointer < _instructions.Count)
+        while (_instructionPointer < _program.Instructions.Count)
         {
-            Instruction instruction = _instructions[_instructionPointer++];
+            Instruction instruction = _program.Instructions[_instructionPointer++];
             switch (instruction.Code)
             {
                 case InstructionCode.Push:
-                    _evaluationStack.Push(GetOperand(instruction));
+                    EvaluationStack.Push(GetOperand(instruction));
                     break;
 
                 case InstructionCode.Pop:
-                    _evaluationStack.Pop();
+                    EvaluationStack.Pop();
                     break;
 
                 case InstructionCode.Add:
@@ -100,15 +108,39 @@ public class NovaVm
                     break;
 
                 case InstructionCode.Print:
-                    _environment.Write(_evaluationStack.Pop().ToString());
+                    _environment.Write(EvaluationStack.Pop().ToString());
                     break;
 
                 case InstructionCode.PrintLine:
-                    _environment.Write(_evaluationStack.Pop() + "\n");
+                    _environment.Write(EvaluationStack.Pop() + "\n");
                     break;
 
                 case InstructionCode.ReadInt:
                     PushInt(ReadInt());
+                    break;
+
+                case InstructionCode.LoadLocal:
+                    LoadVariable(_frame.Locals, GetOperand(instruction).AsInt());
+                    break;
+
+                case InstructionCode.StoreLocal:
+                    StoreVariable(_frame.Locals, GetOperand(instruction).AsInt());
+                    break;
+
+                case InstructionCode.LoadGlobal:
+                    LoadVariable(_globals, GetOperand(instruction).AsInt());
+                    break;
+
+                case InstructionCode.StoreGlobal:
+                    StoreVariable(_globals, GetOperand(instruction).AsInt());
+                    break;
+
+                case InstructionCode.Call:
+                    Call(GetOperand(instruction).AsInt());
+                    break;
+
+                case InstructionCode.Return:
+                    Return();
                     break;
 
                 case InstructionCode.Halt:
@@ -118,12 +150,25 @@ public class NovaVm
                     throw new NotImplementedException($"Unsupported instruction code: {instruction.Code}");
             }
         }
+
+        if (_callStack.Count > 0)
+        {
+            throw new InvalidOperationException("Reached the end of bytecode without returning from a function");
+        }
     }
 
     private static Value GetOperand(Instruction instruction)
     {
         return instruction.Operand
             ?? throw new InvalidOperationException($"Instruction {instruction.Code} requires an operand");
+    }
+
+    private static void CheckIndex(int index, int count, string kind)
+    {
+        if (index < 0 || index >= count)
+        {
+            throw new InvalidOperationException($"Invalid {kind} index: {index}");
+        }
     }
 
     /// <summary>
@@ -194,11 +239,78 @@ public class NovaVm
 
     private int PopInt()
     {
-        return _evaluationStack.Pop().AsInt();
+        return EvaluationStack.Pop().AsInt();
     }
 
     private void PushInt(int value)
     {
-        _evaluationStack.Push(new Value(value));
+        EvaluationStack.Push(new Value(value));
+    }
+
+    private void LoadVariable(Value?[] variables, int index)
+    {
+        CheckIndex(index, variables.Length, "variable");
+        Value value = variables[index]
+            ?? throw new RuntimeErrorException("Read of an uninitialized variable");
+        EvaluationStack.Push(value);
+    }
+
+    private void StoreVariable(Value?[] variables, int index)
+    {
+        CheckIndex(index, variables.Length, "variable");
+        variables[index] = EvaluationStack.Pop();
+    }
+
+    private void Call(int entryPoint)
+    {
+        CheckIndex(entryPoint, _program.Instructions.Count, "instruction");
+        if (!_functionsByEntryPoint.TryGetValue(entryPoint, out VmFunction? function))
+        {
+            throw new InvalidOperationException($"No function at instruction {entryPoint}");
+        }
+
+        if (function.ParameterCount < 0 || function.LocalCount < function.ParameterCount ||
+            function.ParameterCount > EvaluationStack.Count)
+        {
+            throw new InvalidOperationException($"Invalid call to function at instruction {entryPoint}");
+        }
+
+        CallFrame callee = new(_instructionPointer, function.LocalCount, function.ReturnsValue);
+        for (int index = function.ParameterCount - 1; index >= 0; index--)
+        {
+            callee.Locals[index] = EvaluationStack.Pop();
+        }
+
+        _callStack.Push(_frame);
+        _frame = callee;
+        _instructionPointer = entryPoint;
+    }
+
+    private void Return()
+    {
+        if (!_callStack.TryPeek(out CallFrame? caller))
+        {
+            throw new InvalidOperationException("Return outside a function");
+        }
+
+        Value? value = _frame.ReturnsValue ? EvaluationStack.Pop() : null;
+        _instructionPointer = _frame.ReturnAddress;
+        _callStack.Pop();
+        _frame = caller;
+        if (value is not null)
+        {
+            EvaluationStack.Push(value);
+        }
+    }
+
+    private sealed class CallFrame(int returnAddress, int localCount, bool returnsValue)
+    {
+        public int ReturnAddress { get; } = returnAddress;
+
+        public bool ReturnsValue { get; } = returnsValue;
+
+        public Value?[] Locals { get; } = new Value?[localCount];
+
+        public Stack<Value> EvaluationStack { get; } = new();
     }
 }

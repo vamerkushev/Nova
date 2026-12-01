@@ -16,6 +16,13 @@ public sealed class NovaVmCodegen : IAstVisitor
     private readonly CodegenSymbolsTable _symbols = new();
     private readonly List<(int InstructionIndex, string FunctionName)> _callSites = new();
 
+    public static IReadOnlyList<Instruction> GenerateExpression(Expression expression)
+    {
+        NovaVmCodegen codegen = new();
+        expression.Accept(codegen);
+        return codegen._builder.Instructions;
+    }
+
     public VmProgram Generate(Program program)
     {
         program.Accept(this);

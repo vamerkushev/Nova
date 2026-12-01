@@ -1,5 +1,7 @@
-﻿using Nova.Lexemes;
+﻿using Nova.Ast.Expressions;
+using Nova.Lexemes;
 using Nova.VirtualMachine.Instructions;
+using Nova.VirtualMachineCodegen;
 
 namespace Nova.Parsing;
 
@@ -89,7 +91,7 @@ public class Parser
         _tokens.Advance();
 
         Match(TokenType.OpenParenthesis);
-        ParseExpression();
+        _instructions.AddRange(NovaVmCodegen.GenerateExpression(ParseExpression()));
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Semicolon);
 
@@ -101,7 +103,7 @@ public class Parser
     /// </summary>
     private void ParseExpressionStatement()
     {
-        ParseExpression();
+        _instructions.AddRange(NovaVmCodegen.GenerateExpression(ParseExpression()));
         Match(TokenType.Semicolon);
 
         Emit(new Instruction(InstructionCode.Pop));
@@ -110,35 +112,36 @@ public class Parser
     /// <summary>
     /// Правило: expression = additive_expression ;
     /// </summary>
-    private void ParseExpression()
+    private Expression ParseExpression()
     {
-        ParseAdditiveExpression();
+        return ParseAdditiveExpression();
     }
 
     /// <summary>
     /// Правило: additive_expression = multiplicative_expression, { ( "+" | "-" ), multiplicative_expression } ;
     /// </summary>
-    private void ParseAdditiveExpression()
+    private Expression ParseAdditiveExpression()
     {
-        ParseMultiplicativeExpression();
+        Expression left = ParseMultiplicativeExpression();
 
         while (_tokens.Peek().Type == TokenType.Plus || _tokens.Peek().Type == TokenType.Minus)
         {
             TokenType op = _tokens.Peek().Type;
             _tokens.Advance();
 
-            ParseMultiplicativeExpression();
-
-            Emit(new Instruction(op == TokenType.Plus ? InstructionCode.Add : InstructionCode.Subtract));
+            BinaryOperator operation = op == TokenType.Plus ? BinaryOperator.Add : BinaryOperator.Subtract;
+            left = new BinaryExpression(left, operation, ParseMultiplicativeExpression());
         }
+
+        return left;
     }
 
     /// <summary>
     /// Правило: multiplicative_expression = unary_expression, { ( "*" | "/" | "%" ), unary_expression } ;
     /// </summary>
-    private void ParseMultiplicativeExpression()
+    private Expression ParseMultiplicativeExpression()
     {
-        ParseUnaryExpression();
+        Expression left = ParseUnaryExpression();
 
         while (_tokens.Peek().Type == TokenType.Multiply ||
                _tokens.Peek().Type == TokenType.Divide ||
@@ -147,48 +150,37 @@ public class Parser
             TokenType op = _tokens.Peek().Type;
             _tokens.Advance();
 
-            ParseUnaryExpression();
-
-            InstructionCode code;
-            switch (op)
+            BinaryOperator operation = op switch
             {
-                case TokenType.Multiply:
-                    code = InstructionCode.Multiply;
-                    break;
-                case TokenType.Divide:
-                    code = InstructionCode.Divide;
-                    break;
-                case TokenType.Modulo:
-                    code = InstructionCode.Modulo;
-                    break;
-                default:
-                    throw new ParserException($"Unexpected arithmetic operator {op}");
-            }
-
-            Emit(new Instruction(code));
+                TokenType.Multiply => BinaryOperator.Multiply,
+                TokenType.Divide => BinaryOperator.Divide,
+                TokenType.Modulo => BinaryOperator.Modulo,
+                _ => throw new ParserException($"Unexpected arithmetic operator {op}"),
+            };
+            left = new BinaryExpression(left, operation, ParseUnaryExpression());
         }
+
+        return left;
     }
 
     /// <summary>
     /// Правило: unary_expression = "-", unary_expression | primary_expression ;
     /// </summary>
-    private void ParseUnaryExpression()
+    private Expression ParseUnaryExpression()
     {
         if (_tokens.Peek().Type == TokenType.Minus)
         {
             _tokens.Advance();
-            ParseUnaryExpression();
-            Emit(new Instruction(InstructionCode.Negate));
-            return;
+            return new UnaryExpression(ParseUnaryExpression());
         }
 
-        ParsePrimaryExpression();
+        return ParsePrimaryExpression();
     }
 
     /// <summary>
     /// Правило: primary_expression = integer_literal | input_expression | "(", expression, ")" ;
     /// </summary>
-    private void ParsePrimaryExpression()
+    private Expression ParsePrimaryExpression()
     {
         Token current = _tokens.Peek();
 
@@ -196,8 +188,7 @@ public class Parser
         {
             _tokens.Advance();
             int value = current.Value!.ToInt();
-            Emit(new Instruction(InstructionCode.Push, value));
-            return;
+            return new IntegerLiteral(value);
         }
 
         if (current.Type == TokenType.ReceiveParticle)
@@ -205,16 +196,15 @@ public class Parser
             _tokens.Advance();
             Match(TokenType.OpenParenthesis);
             Match(TokenType.CloseParenthesis);
-            Emit(new Instruction(InstructionCode.ReadInt));
-            return;
+            return new InputExpression();
         }
 
         if (current.Type == TokenType.OpenParenthesis)
         {
             _tokens.Advance();
-            ParseExpression();
+            Expression expression = ParseExpression();
             Match(TokenType.CloseParenthesis);
-            return;
+            return expression;
         }
 
         throw new ParserException("Expected expression", current);

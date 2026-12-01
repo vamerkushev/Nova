@@ -8,6 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Ast\Ast.csproj" />
+    <ProjectReference Include="..\VirtualMachineCodegen\VirtualMachineCodegen.csproj" />
     <ProjectReference Include="..\Lexemes\Lexemes.csproj" />
     <ProjectReference Include="..\VirtualMachine\VirtualMachine.csproj" />
   </ItemGroup>

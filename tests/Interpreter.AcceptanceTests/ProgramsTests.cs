@@ -19,6 +19,8 @@ public class ProgramsTests
     {
         return new TheoryData<string, string, string>
         {
+            { "subtract_numbers", "5\n12\n", "-7\n" },
+            { "increment_total", "8\n3\n", "11\n" },
             { "geometry", "7\n5\n5\n3\n3\n5\n4\n", "35\n7\n16\n" },
             { "time_to_seconds", "1\n2\n3\n", "3723\n" },
             { "time_to_seconds", "23\n59\n59\n", "86399\n" },

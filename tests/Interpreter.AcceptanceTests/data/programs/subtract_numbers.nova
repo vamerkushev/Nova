@@ -1,0 +1,7 @@
+pulsar bigbang(): vacuum {
+    transmitln(subtract(receiveParticle(), receiveParticle()));
+}
+
+pulsar subtract(a: quantum, b: quantum): quantum {
+    pulse a - b;
+}

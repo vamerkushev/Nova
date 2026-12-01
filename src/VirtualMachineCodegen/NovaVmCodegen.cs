@@ -16,6 +16,9 @@ public sealed class NovaVmCodegen : IAstVisitor
     private readonly CodegenSymbolsTable _symbols = new();
     private readonly List<(int InstructionIndex, string FunctionName)> _callSites = new();
 
+    private FunctionDeclaration? _currentFunction;
+    private bool _hasReturn;
+
     public VmProgram Generate(Program program)
     {
         program.Accept(this);
@@ -51,7 +54,7 @@ public sealed class NovaVmCodegen : IAstVisitor
         {
             if (declaration is VariableDeclaration { Initializer: not null } variable)
             {
-                variable.Initializer.Accept(this);
+                GenerateValue(variable.Initializer);
                 int index = _symbols.ResolveVariable(variable.Name).Index;
                 _builder.Append(new Instruction(InstructionCode.StoreGlobal, index));
             }
@@ -75,8 +78,20 @@ public sealed class NovaVmCodegen : IAstVisitor
         _symbols.SetFunctionEntryPoint(function.Name, entryPoint);
         _symbols.BeginFunctionScope(function.Parameters.Select(p => p.Name).ToList());
 
+        _currentFunction = function;
+        _hasReturn = false;
         function.Body.Accept(this);
-        _builder.Append(new Instruction(InstructionCode.Return));
+        if (!_hasReturn)
+        {
+            if (function.ReturnsValue)
+            {
+                throw new InvalidOperationException($"Function '{function.Name}' must return a value");
+            }
+
+            _builder.Append(new Instruction(InstructionCode.Return));
+        }
+
+        _currentFunction = null;
         _symbols.SetFunctionLocalCount(function.Name, _symbols.CurrentLocalCounter);
         _symbols.EndFunctionScope();
     }
@@ -85,7 +100,7 @@ public sealed class NovaVmCodegen : IAstVisitor
     {
         if (node.Initializer is not null)
         {
-            node.Initializer.Accept(this);
+            GenerateValue(node.Initializer);
             int index = _symbols.DeclareLocal(node.Name);
             _builder.Append(new Instruction(InstructionCode.StoreLocal, index));
         }
@@ -114,9 +129,18 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(ReturnStatement node)
     {
+        FunctionDeclaration function = _currentFunction ?? throw new InvalidOperationException("Return outside a function");
+        if (function.ReturnsValue != (node.Value is not null))
+        {
+            throw new InvalidOperationException(function.ReturnsValue
+                ? $"Function '{function.Name}' must return a value"
+                : $"Function '{function.Name}' cannot return a value");
+        }
+
+        _hasReturn = true;
         if (node.Value is not null)
         {
-            node.Value.Accept(this);
+            GenerateValue(node.Value);
         }
 
         _builder.Append(new Instruction(InstructionCode.Return));
@@ -124,13 +148,13 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(OutputStatement node)
     {
-        node.Value.Accept(this);
+        GenerateValue(node.Value);
         _builder.Append(new Instruction(node.Kind == OutputKind.Transmitln ? InstructionCode.PrintLine : InstructionCode.Print));
     }
 
     public void Visit(AssignmentStatement node)
     {
-        node.Value.Accept(this);
+        GenerateValue(node.Value);
         CodegenSymbolsTable.VariableRef target = _symbols.ResolveVariable(node.Target);
         InstructionCode store = target.Kind == CodegenSymbolsTable.VariableKind.Local ? InstructionCode.StoreLocal : InstructionCode.StoreGlobal;
         _builder.Append(new Instruction(store, target.Index));
@@ -147,8 +171,8 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(BinaryExpression node)
     {
-        node.Left.Accept(this);
-        node.Right.Accept(this);
+        GenerateValue(node.Left);
+        GenerateValue(node.Right);
         InstructionCode code = node.Op switch
         {
             BinaryOperator.Add => InstructionCode.Add,
@@ -163,7 +187,7 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(UnaryExpression node)
     {
-        node.Operand.Accept(this);
+        GenerateValue(node.Operand);
         _builder.Append(new Instruction(InstructionCode.Negate));
     }
 
@@ -181,9 +205,15 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(CallExpression node)
     {
+        int expected = _symbols.GetFunction(node.FunctionName).ParameterCount;
+        if (node.Arguments.Count != expected)
+        {
+            throw new InvalidOperationException($"Function '{node.FunctionName}' expects {expected} arguments, got {node.Arguments.Count}");
+        }
+
         foreach (Expression argument in node.Arguments)
         {
-            argument.Accept(this);
+            GenerateValue(argument);
         }
 
         EmitCall(node.FunctionName);
@@ -192,6 +222,16 @@ public sealed class NovaVmCodegen : IAstVisitor
     public void Visit(InputExpression node)
     {
         _builder.Append(new Instruction(InstructionCode.ReadInt));
+    }
+
+    private void GenerateValue(Expression expression)
+    {
+        if (expression is CallExpression call && !ProducesValue(call))
+        {
+            throw new InvalidOperationException($"Function '{call.FunctionName}' does not return a value");
+        }
+
+        expression.Accept(this);
     }
 
     private void EmitCall(string functionName)

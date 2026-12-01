@@ -1,7 +1,8 @@
-﻿using Nova.Ast.Expressions;
+﻿using Nova.Ast;
+using Nova.Ast.Declarations;
+using Nova.Ast.Expressions;
+using Nova.Ast.Statements;
 using Nova.Lexemes;
-using Nova.VirtualMachine.Instructions;
-using Nova.VirtualMachineCodegen;
 
 namespace Nova.Parsing;
 
@@ -11,34 +12,30 @@ namespace Nova.Parsing;
 public class Parser
 {
     private readonly TokenStream _tokens;
-    private readonly List<Instruction> _instructions;
 
     public Parser(string code)
     {
         Lexer lexer = new(code);
         _tokens = new TokenStream(lexer);
-        _instructions = [];
     }
 
     /// <summary>
-    /// Разбирает всю программу и возвращает список инструкций для VM.
+    /// Разбирает всю программу и возвращает её синтаксическое дерево.
     /// Правило: program = entry_point, end_of_file ;
     /// </summary>
-    public IReadOnlyList<Instruction> ParseProgram()
+    public Program ParseProgram()
     {
-        ParseEntryPoint();
+        FunctionDeclaration entryPoint = ParseEntryPoint();
 
         Match(TokenType.EndOfFile);
 
-        Emit(new Instruction(InstructionCode.Halt));
-
-        return _instructions;
+        return new Program([entryPoint]);
     }
 
     /// <summary>
     /// Правило: entry_point = "pulsar", identifier, "(", ")", ":", "vacuum", block ;
     /// </summary>
-    private void ParseEntryPoint()
+    private FunctionDeclaration ParseEntryPoint()
     {
         Match(TokenType.Pulsar);
         MatchIdentifier("bigbang");
@@ -47,66 +44,66 @@ public class Parser
         Match(TokenType.Colon);
         Match(TokenType.Vacuum);
 
-        ParseBlock();
+        return new FunctionDeclaration("bigbang", [], returnsValue: false, ParseBlock());
     }
 
     /// <summary>
     /// Правило: block = "{", { statement }, "}" ;
     /// </summary>
-    private void ParseBlock()
+    private BlockStatement ParseBlock()
     {
         Match(TokenType.OpenBrace);
 
+        List<Statement> statements = [];
         while (_tokens.Peek().Type != TokenType.CloseBrace)
         {
-            ParseStatement();
+            statements.Add(ParseStatement());
         }
 
         Match(TokenType.CloseBrace);
+        return new BlockStatement(statements);
     }
 
     /// <summary>
     /// Правило: statement = output_statement | expression_statement ;
     /// </summary>
-    private void ParseStatement()
+    private Statement ParseStatement()
     {
         TokenType current = _tokens.Peek().Type;
 
         if (current == TokenType.Transmit || current == TokenType.Transmitln)
         {
-            ParseOutputStatement();
+            return ParseOutputStatement();
         }
-        else
-        {
-            ParseExpressionStatement();
-        }
+
+        return ParseExpressionStatement();
     }
 
     /// <summary>
     /// Правило: output_statement = ( "transmit" | "transmitln" ), "(", expression, ")", ";" ;
     /// </summary>
-    private void ParseOutputStatement()
+    private OutputStatement ParseOutputStatement()
     {
-        bool isLn = _tokens.Peek().Type == TokenType.Transmitln;
+        OutputKind kind = _tokens.Peek().Type == TokenType.Transmitln ? OutputKind.Transmitln : OutputKind.Transmit;
         _tokens.Advance();
 
         Match(TokenType.OpenParenthesis);
-        _instructions.AddRange(NovaVmCodegen.GenerateExpression(ParseExpression()));
+        Expression value = ParseExpression();
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Semicolon);
 
-        Emit(new Instruction(isLn ? InstructionCode.PrintLine : InstructionCode.Print));
+        return new OutputStatement(kind, value);
     }
 
     /// <summary>
     /// Правило: expression_statement = expression, ";" ;
     /// </summary>
-    private void ParseExpressionStatement()
+    private ExpressionStatement ParseExpressionStatement()
     {
-        _instructions.AddRange(NovaVmCodegen.GenerateExpression(ParseExpression()));
+        Expression value = ParseExpression();
         Match(TokenType.Semicolon);
 
-        Emit(new Instruction(InstructionCode.Pop));
+        return new ExpressionStatement(value);
     }
 
     /// <summary>
@@ -237,13 +234,5 @@ public class Parser
         }
 
         _tokens.Advance();
-    }
-
-    /// <summary>
-    /// Добавляет инструкцию в результирующий список байт-кода.
-    /// </summary>
-    private void Emit(Instruction instruction)
-    {
-        _instructions.Add(instruction);
     }
 }

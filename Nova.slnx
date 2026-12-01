@@ -4,10 +4,13 @@
     <Project Path="src/Lexemes/Lexemes.csproj" />
     <Project Path="src/Parsing/Parsing.csproj" />
     <Project Path="src/VirtualMachine/VirtualMachine.csproj" />
+    <Project Path="src/Ast/Ast.csproj" />
+    <Project Path="src/VirtualMachineCodegen/VirtualMachineCodegen.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests\Interpreter.AcceptanceTests\Interpreter.AcceptanceTests.csproj" />
     <Project Path="tests\Lexemes.UnitTests\Lexemes.UnitTests.csproj" />
     <Project Path="tests\VirtualMachine.UnitTests\VirtualMachine.UnitTests.csproj" />
+    <Project Path="tests/VirtualMachineCodegen.UnitTests/VirtualMachineCodegen.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Parsing\Parsing.csproj" />
     <ProjectReference Include="..\VirtualMachine\VirtualMachine.csproj" />
+    <ProjectReference Include="..\VirtualMachineCodegen\VirtualMachineCodegen.csproj" />
   </ItemGroup>
 
 </Project>

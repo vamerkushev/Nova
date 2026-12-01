@@ -1,6 +1,6 @@
 using Nova.Parsing;
 using Nova.VirtualMachine;
-using Nova.VirtualMachine.Instructions;
+using Nova.VirtualMachineCodegen;
 
 namespace Nova.Interpreter;
 
@@ -15,8 +15,9 @@ public class NovaInterpreter
 
     public void Run(string code)
     {
-        IReadOnlyList<Instruction> instructions = new Parser(code).ParseProgram();
-        NovaVm vm = new(_environment, instructions);
+        Ast.Program ast = new Parser(code).ParseProgram();
+        VmProgram program = new NovaVmCodegen().Generate(ast);
+        NovaVm vm = new(_environment, program);
         vm.RunProgram();
     }
 }

@@ -1,9 +1,12 @@
-using System.Text;
+﻿using System.Text;
 
 using Nova.VirtualMachine;
 
-namespace VirtualMachineCodegen.UnitTests;
+namespace Nova.TestDoubles;
 
+/// <summary>
+/// Имитирует потоки ввода и вывода для тестов.
+/// </summary>
 public sealed class FakeEnvironment : IEnvironment
 {
     private readonly StringReader _input;
@@ -16,7 +19,10 @@ public sealed class FakeEnvironment : IEnvironment
 
     public string Output => _output.ToString();
 
-    public string? ReadLine() => _input.ReadLine();
+    public string? ReadLine()
+    {
+        return _input.ReadLine();
+    }
 
     public void Write(string text)
     {

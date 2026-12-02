@@ -1,8 +1,7 @@
+using Nova.TestDoubles;
 using Nova.VirtualMachine;
 using Nova.VirtualMachine.Exceptions;
 using Nova.VirtualMachine.Instructions;
-
-using VirtualMachine.UnitTests.TestDoubles;
 
 using Xunit;
 

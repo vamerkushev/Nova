@@ -2,6 +2,7 @@ using Nova.Ast;
 using Nova.Ast.Declarations;
 using Nova.Ast.Expressions;
 using Nova.Ast.Statements;
+using Nova.TestDoubles;
 using Nova.VirtualMachine;
 using Nova.VirtualMachine.Exceptions;
 using Nova.VirtualMachineCodegen;

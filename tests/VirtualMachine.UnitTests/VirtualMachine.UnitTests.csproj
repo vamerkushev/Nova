@@ -21,4 +21,7 @@
   <ItemGroup>
       <ProjectReference Include="..\..\src\VirtualMachine\VirtualMachine.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestDoubles\FakeEnvironment.cs" Link="TestDoubles\FakeEnvironment.cs" />
+  </ItemGroup>
 </Project>

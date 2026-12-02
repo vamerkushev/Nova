@@ -24,4 +24,7 @@
   <ItemGroup>
     <None Update="data\**\*.nova" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestDoubles\FakeEnvironment.cs" Link="TestDoubles\FakeEnvironment.cs" />
+  </ItemGroup>
 </Project>

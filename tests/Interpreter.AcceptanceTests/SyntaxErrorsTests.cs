@@ -1,7 +1,6 @@
 using Interpreter.AcceptanceTests.Helpers;
-using Interpreter.AcceptanceTests.TestDoubles;
-
 using Nova.Parsing;
+using Nova.TestDoubles;
 
 using Xunit;
 

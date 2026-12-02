@@ -7,27 +7,10 @@ namespace Nova.VirtualMachineCodegen;
 /// </summary>
 public sealed class CodegenSymbolsTable
 {
-    public sealed class FunctionEntry
-    {
-        public FunctionEntry(string name, int parameterCount, bool returnsValue)
-        {
-            Name = name;
-            ParameterCount = parameterCount;
-            ReturnsValue = returnsValue;
-            EntryPoint = -1;
-            LocalCount = parameterCount;
-        }
-
-        public string Name { get; }
-
-        public int EntryPoint { get; set; }
-
-        public int ParameterCount { get; }
-
-        public int LocalCount { get; set; }
-
-        public bool ReturnsValue { get; }
-    }
+    private readonly Dictionary<string, int> _globals = new();
+    private Dictionary<string, int>? _locals;
+    private int _nextLocal;
+    private readonly Dictionary<string, FunctionEntry> _functions = new();
 
     public enum VariableKind
     {
@@ -35,16 +18,11 @@ public sealed class CodegenSymbolsTable
         Local,
     }
 
-    public readonly record struct VariableRef(VariableKind Kind, int Index);
-
-    private readonly Dictionary<string, int> _globals = new();
-    private Dictionary<string, int>? _locals;
-    private int _nextLocal;
-    private readonly Dictionary<string, FunctionEntry> _functions = new();
-
     public int GlobalCount => _globals.Count;
 
     public int CurrentLocalCounter => _nextLocal;
+
+    public IReadOnlyCollection<FunctionEntry> Functions => _functions.Values;
 
     public void DeclareGlobal(string name)
     {
@@ -133,5 +111,27 @@ public sealed class CodegenSymbolsTable
         GetFunction(name).LocalCount = localCount;
     }
 
-    public IReadOnlyCollection<FunctionEntry> Functions => _functions.Values;
+    public readonly record struct VariableRef(VariableKind Kind, int Index);
+
+    public sealed class FunctionEntry
+    {
+        public FunctionEntry(string name, int parameterCount, bool returnsValue)
+        {
+            Name = name;
+            ParameterCount = parameterCount;
+            ReturnsValue = returnsValue;
+            EntryPoint = -1;
+            LocalCount = parameterCount;
+        }
+
+        public string Name { get; }
+
+        public int EntryPoint { get; set; }
+
+        public int ParameterCount { get; }
+
+        public int LocalCount { get; set; }
+
+        public bool ReturnsValue { get; }
+    }
 }

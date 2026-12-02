@@ -72,30 +72,6 @@ public sealed class NovaVmCodegen : IAstVisitor
         }
     }
 
-    private void GenerateFunctionBody(FunctionDeclaration function)
-    {
-        int entryPoint = _builder.Count;
-        _symbols.SetFunctionEntryPoint(function.Name, entryPoint);
-        _symbols.BeginFunctionScope(function.Parameters.Select(p => p.Name).ToList());
-
-        _currentFunction = function;
-        _hasReturn = false;
-        function.Body.Accept(this);
-        if (!_hasReturn)
-        {
-            if (function.ReturnsValue)
-            {
-                throw new InvalidOperationException($"Function '{function.Name}' must return a value");
-            }
-
-            _builder.Append(new Instruction(InstructionCode.Return));
-        }
-
-        _currentFunction = null;
-        _symbols.SetFunctionLocalCount(function.Name, _symbols.CurrentLocalCounter);
-        _symbols.EndFunctionScope();
-    }
-
     public void Visit(VariableDeclaration node)
     {
         if (node.Initializer is not null)
@@ -222,6 +198,30 @@ public sealed class NovaVmCodegen : IAstVisitor
     public void Visit(InputExpression node)
     {
         _builder.Append(new Instruction(InstructionCode.ReadInt));
+    }
+
+    private void GenerateFunctionBody(FunctionDeclaration function)
+    {
+        int entryPoint = _builder.Count;
+        _symbols.SetFunctionEntryPoint(function.Name, entryPoint);
+        _symbols.BeginFunctionScope(function.Parameters.Select(p => p.Name).ToList());
+
+        _currentFunction = function;
+        _hasReturn = false;
+        function.Body.Accept(this);
+        if (!_hasReturn)
+        {
+            if (function.ReturnsValue)
+            {
+                throw new InvalidOperationException($"Function '{function.Name}' must return a value");
+            }
+
+            _builder.Append(new Instruction(InstructionCode.Return));
+        }
+
+        _currentFunction = null;
+        _symbols.SetFunctionLocalCount(function.Name, _symbols.CurrentLocalCounter);
+        _symbols.EndFunctionScope();
     }
 
     private void GenerateValue(Expression expression)

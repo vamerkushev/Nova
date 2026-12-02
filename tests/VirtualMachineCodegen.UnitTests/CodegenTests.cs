@@ -13,14 +13,6 @@ namespace VirtualMachineCodegen.UnitTests;
 
 public class CodegenTests
 {
-    private static string Run(Program program, string input = "")
-    {
-        VmProgram vmProgram = new NovaVmCodegen().Generate(program);
-        FakeEnvironment environment = new(input);
-        new NovaVm(environment, vmProgram).RunProgram();
-        return environment.Output;
-    }
-
     [Fact]
     public void Area_Function_Called_From_Bigbang()
     {
@@ -174,5 +166,13 @@ public class CodegenTests
         Program program = new([bigbang]);
 
         Assert.Throws<RuntimeErrorException>(() => Run(program));
+    }
+
+    private static string Run(Program program, string input = "")
+    {
+        VmProgram vmProgram = new NovaVmCodegen().Generate(program);
+        FakeEnvironment environment = new(input);
+        new NovaVm(environment, vmProgram).RunProgram();
+        return environment.Output;
     }
 }

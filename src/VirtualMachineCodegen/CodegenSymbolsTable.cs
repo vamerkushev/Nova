@@ -88,7 +88,7 @@ public sealed class CodegenSymbolsTable
             throw new InvalidOperationException($"Duplicate function name '{name}'");
         }
 
-        _functions[name] = new FunctionEntry(name, parameterCount, returnsValue);
+        _functions[name] = new FunctionEntry(parameterCount, returnsValue);
     }
 
     public FunctionEntry GetFunction(string name)
@@ -115,16 +115,13 @@ public sealed class CodegenSymbolsTable
 
     public sealed class FunctionEntry
     {
-        public FunctionEntry(string name, int parameterCount, bool returnsValue)
+        public FunctionEntry(int parameterCount, bool returnsValue)
         {
-            Name = name;
             ParameterCount = parameterCount;
             ReturnsValue = returnsValue;
             EntryPoint = -1;
             LocalCount = parameterCount;
         }
-
-        public string Name { get; }
 
         public int EntryPoint { get; set; }
 

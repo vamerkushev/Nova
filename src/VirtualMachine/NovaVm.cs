@@ -180,9 +180,9 @@ public class NovaVm
         {
             return operation();
         }
-        catch (OverflowException)
+        catch (OverflowException e)
         {
-            throw new RuntimeErrorException("Integer overflow");
+            throw new RuntimeErrorException("Integer overflow", e);
         }
     }
 

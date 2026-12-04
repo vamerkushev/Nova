@@ -28,7 +28,7 @@ public class Parser
         Match(TokenType.EndOfFile);
         if (!hasEntryPoint)
         {
-            throw new ParserException("Missing entry point 'bigbang'");
+            throw new ParserException($"Missing entry point '{Program.EntryPointName}'");
         }
 
         return new Program(declarations);
@@ -43,11 +43,11 @@ public class Parser
             Declaration declaration = _tokens.Peek().Type == TokenType.Particle
                 ? ParseVariableDeclaration()
                 : ParseFunctionDeclaration();
-            if (declaration is FunctionDeclaration { Name: "bigbang" })
+            if (declaration is FunctionDeclaration { Name: Program.EntryPointName })
             {
                 if (hasEntryPoint)
                 {
-                    throw new ParserException("Duplicate entry point 'bigbang'");
+                    throw new ParserException($"Duplicate entry point '{Program.EntryPointName}'");
                 }
 
                 hasEntryPoint = true;
@@ -70,7 +70,7 @@ public class Parser
         string name = Match(TokenType.Identifier).Value!.ToString();
         Match(TokenType.OpenParenthesis);
         List<ParameterDeclaration> parameters = [];
-        if (name != "bigbang" && _tokens.Peek().Type != TokenType.CloseParenthesis)
+        if (name != Program.EntryPointName && _tokens.Peek().Type != TokenType.CloseParenthesis)
         {
             do
             {
@@ -81,7 +81,7 @@ public class Parser
 
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Colon);
-        bool returnsValue = name != "bigbang" && TryMatch(TokenType.Quantum);
+        bool returnsValue = name != Program.EntryPointName && TryMatch(TokenType.Quantum);
         if (!returnsValue)
         {
             Match(TokenType.Vacuum);

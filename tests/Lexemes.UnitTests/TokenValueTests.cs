@@ -6,6 +6,17 @@ namespace Lexemes.UnitTests;
 
 public class TokenValueTests
 {
+    public static TheoryData<TokenValue, TokenValue?, bool> EqualityCases => new()
+    {
+        { new("abc"), new("abc"), true },
+        { new(10), new(10), true },
+        { new("10"), new (10), false },
+        { new(100), new(10), false },
+        { new("abc"), new("def"), false },
+        { new("abc"), null, false },
+        { new(10), null, false },
+    };
+
     [Fact]
     public void Convert_From_String_To_String()
     {
@@ -50,65 +61,11 @@ public class TokenValueTests
         Assert.Equal(expected, result);
     }
 
-    [Fact]
-    public void Equal_String_Values()
+    [Theory]
+    [MemberData(nameof(EqualityCases))]
+    public void Compare_Values(TokenValue left, TokenValue? right, bool expected)
     {
-        TokenValue value1 = new TokenValue("abc");
-        TokenValue value2 = new TokenValue("abc");
-
-        Assert.True(value1.Equals(value2));
-    }
-
-    [Fact]
-    public void Equal_Int_Values()
-    {
-        TokenValue value1 = new TokenValue(10);
-        TokenValue value2 = new TokenValue(10);
-
-        Assert.True(value1.Equals(value2));
-    }
-
-    [Fact]
-    public void Not_Equal_Different_Types()
-    {
-        TokenValue value1 = new TokenValue("10");
-        TokenValue value2 = new TokenValue(10);
-
-        Assert.False(value1.Equals(value2));
-    }
-
-    [Fact]
-    public void Not_Equal_Int_Values()
-    {
-        TokenValue value1 = new TokenValue(100);
-        TokenValue value2 = new TokenValue(10);
-
-        Assert.False(value1.Equals(value2));
-    }
-
-    [Fact]
-    public void Not_Equal_String_Values()
-    {
-        TokenValue value1 = new TokenValue("abc");
-        TokenValue value2 = new TokenValue("def");
-
-        Assert.False(value1.Equals(value2));
-    }
-
-    [Fact]
-    public void Compare_String_With_Null()
-    {
-        TokenValue value = new TokenValue("abc");
-
-        Assert.False(value.Equals(null));
-    }
-
-    [Fact]
-    public void Compare_Int_With_Null()
-    {
-        TokenValue value = new TokenValue(10);
-
-        Assert.False(value.Equals(null));
+        Assert.Equal(expected, left.Equals(right));
     }
 
     [Fact]

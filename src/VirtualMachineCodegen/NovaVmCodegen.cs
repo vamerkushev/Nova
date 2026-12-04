@@ -60,7 +60,7 @@ public sealed class NovaVmCodegen : IAstVisitor
             }
         }
 
-        EmitCall("bigbang");
+        EmitCall(Program.EntryPointName);
         _builder.Append(new Instruction(InstructionCode.Halt));
 
         foreach (Declaration declaration in node.Declarations)

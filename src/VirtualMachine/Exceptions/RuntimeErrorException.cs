@@ -1,14 +1,11 @@
 ﻿namespace Nova.VirtualMachine.Exceptions;
 
+#pragma warning disable RCS1194 // Каждая ошибка выполнения должна содержать сообщение.
 /// <summary>
 /// Исключение вызывается при ошибке выполнения программы.
 /// </summary>
 public class RuntimeErrorException : Exception
 {
-    public RuntimeErrorException()
-    {
-    }
-
     public RuntimeErrorException(string message)
         : base(message)
     {
@@ -19,3 +16,4 @@ public class RuntimeErrorException : Exception
     {
     }
 }
+#pragma warning restore RCS1194

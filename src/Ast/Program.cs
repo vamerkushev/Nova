@@ -7,6 +7,8 @@ namespace Nova.Ast;
 /// </summary>
 public sealed class Program : AstNode
 {
+    public const string EntryPointName = "bigbang";
+
     public Program(IReadOnlyList<Declaration> declarations) => Declarations = declarations;
 
     public IReadOnlyList<Declaration> Declarations { get; }

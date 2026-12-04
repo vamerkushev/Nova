@@ -170,7 +170,7 @@ return_statement = "pulse", [ expression ], ";" ;
 
 output_statement = ( "transmit" | "transmitln" ), "(", expression, ")", ";" ;
 
-expression_or_assignment_statement = expression, [ "=", expression ], ";" ;
+expression_or_assignment_statement = [ identifier, "=" ], expression, ";" ;
 
 (* Выражения *)
 

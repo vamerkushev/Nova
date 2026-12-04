@@ -6,6 +6,25 @@ namespace Lexemes.UnitTests;
 
 public class LexerTests
 {
+    public static TheoryData<string> InvalidNumberCases => new()
+    {
+        "00",
+        "015",
+        "123abc",
+        "123_",
+        "9999999999999",
+        "2147483648",
+    };
+
+    public static TheoryData<string, string> EscapeSequenceCases => new()
+    {
+        { "\"\\n\"", "\n" },
+        { "\"\\r\"", "\r" },
+        { "\"\\t\"", "\t" },
+        { "\"\\\"\"", "\"" },
+        { "\"\\\\\"", "\\" },
+    };
+
     [Fact]
     public void Eof_On_Empty_Input()
     {
@@ -258,14 +277,15 @@ public class LexerTests
         Assert.Equal(0, token.Value!.ToInt());
     }
 
-    [Fact]
-    public void Parse_Double_Digit_0()
+    [Theory]
+    [MemberData(nameof(InvalidNumberCases))]
+    public void Parse_InvalidNumber(string source)
     {
-        Lexer lexer = new Lexer("00");
+        Lexer lexer = new Lexer(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.InvalidNumberError, token.Type);
-        Assert.Equal("00", token.Value!.ToString());
+        Assert.Equal(source, token.Value!.ToString());
     }
 
     [Fact]
@@ -276,16 +296,6 @@ public class LexerTests
 
         Assert.Equal(TokenType.IntLiteral, token.Type);
         Assert.Equal(12345, token.Value!.ToInt());
-    }
-
-    [Fact]
-    public void First_Zero_Number()
-    {
-        Lexer lexer = new Lexer("015");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.InvalidNumberError, token.Type);
-        Assert.Equal("015", token.Value!.ToString());
     }
 
     [Fact]
@@ -337,26 +347,6 @@ public class LexerTests
     }
 
     [Fact]
-    public void Number_Followed_By_Identifier()
-    {
-        Lexer lexer = new Lexer("123abc");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.InvalidNumberError, token.Type);
-        Assert.Equal("123abc", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Number_Followed_By_Underscore()
-    {
-        Lexer lexer = new Lexer("123_");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.InvalidNumberError, token.Type);
-        Assert.Equal("123_", token.Value!.ToString());
-    }
-
-    [Fact]
     public void Underscore_Followed_By_Number()
     {
         Lexer lexer = new Lexer("_123");
@@ -364,15 +354,6 @@ public class LexerTests
 
         Assert.Equal(TokenType.Identifier, token.Type);
         Assert.Equal("_123", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Overflow_Int()
-    {
-        Lexer lexer = new Lexer("9999999999999");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.InvalidNumberError, token.Type);
     }
 
     [Fact]
@@ -393,16 +374,6 @@ public class LexerTests
 
         Assert.Equal(TokenType.IntLiteral, token.Type);
         Assert.Equal(int.MaxValue, token.Value!.ToInt());
-    }
-
-    [Fact]
-    public void Max_Int_Plus_One_Value()
-    {
-        Lexer lexer = new Lexer("2147483648");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.InvalidNumberError, token.Type);
-        Assert.Equal("2147483648", token.Value!.ToString());
     }
 
     [Fact]
@@ -435,54 +406,15 @@ public class LexerTests
         Assert.Equal("abc def", token.Value!.ToString());
     }
 
-    [Fact]
-    public void Escape_Sequence_Newline()
+    [Theory]
+    [MemberData(nameof(EscapeSequenceCases))]
+    public void Parse_EscapeSequence(string source, string expected)
     {
-        Lexer lexer = new Lexer("\"\\n\"");
+        Lexer lexer = new Lexer(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("\n", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Escape_Sequence_Carriage()
-    {
-        Lexer lexer = new Lexer("\"\\r\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("\r", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Escape_Sequence_Tab()
-    {
-        Lexer lexer = new Lexer("\"\\t\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("\t", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Escape_Sequence_Quote()
-    {
-        Lexer lexer = new Lexer("\"\\\"\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("\"", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Escape_Sequence_Backslash()
-    {
-        Lexer lexer = new Lexer("\"\\\\\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("\\", token.Value!.ToString());
+        Assert.Equal(expected, token.Value!.ToString());
     }
 
     [Fact]

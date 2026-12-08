@@ -1,6 +1,5 @@
 using Interpreter.AcceptanceTests.Helpers;
-using Interpreter.AcceptanceTests.TestDoubles;
-
+using Nova.TestDoubles;
 using Nova.VirtualMachine.Exceptions;
 
 using Xunit;

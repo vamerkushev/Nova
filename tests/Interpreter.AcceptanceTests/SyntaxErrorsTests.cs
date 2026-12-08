@@ -1,7 +1,6 @@
 using Interpreter.AcceptanceTests.Helpers;
-using Interpreter.AcceptanceTests.TestDoubles;
-
 using Nova.Parsing;
+using Nova.TestDoubles;
 
 using Xunit;
 
@@ -31,12 +30,12 @@ public class SyntaxErrorsTests
             { "has_parameters", "Expected token CloseParenthesis (actual token: Identifier 'x')" },
             { "missing_body", "Expected token OpenBrace (actual token: EndOfFile '')" },
             { "missing_colon", "Expected token Colon (actual token: Vacuum '')" },
-            { "missing_name", "Expected identifier 'bigbang' (actual token: OpenParenthesis '')" },
+            { "missing_name", "Expected token Identifier (actual token: OpenParenthesis '')" },
             { "missing_parentheses", "Expected token OpenParenthesis (actual token: Colon '')" },
             { "missing_pulsar", "Expected token Pulsar (actual token: Identifier 'bigbang')" },
             { "wrong_return_type", "Expected token Vacuum (actual token: Quantum '')" },
             { "unclosed_body", "Expected expression (actual token: EndOfFile '')" },
-            { "wrong_name", "Expected identifier 'bigbang' (actual token: Identifier 'main')" },
+            { "wrong_name", "Missing entry point 'bigbang'" },
         };
     }
 
@@ -57,6 +56,7 @@ public class SyntaxErrorsTests
     {
         return new TheoryData<string, string>
         {
+            { "variable_in_brackets", "Expected variable name before assignment (actual token: Assign '')" },
             { "empty", "Expected expression (actual token: Semicolon '')" },
             { "not_executed", "Expected expression (actual token: CloseParenthesis '')" },
             { "no_semicolon", "Expected token Semicolon (actual token: CloseBrace '')" },

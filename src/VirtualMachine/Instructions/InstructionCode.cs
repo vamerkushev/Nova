@@ -1,4 +1,4 @@
-﻿namespace Nova.VirtualMachine.Instructions;
+namespace Nova.VirtualMachine.Instructions;
 
 public enum InstructionCode
 {
@@ -61,4 +61,34 @@ public enum InstructionCode
     /// Останавливает выполнение программы.
     /// </summary>
     Halt,
+
+    /// <summary>
+    /// Читает локальную переменную по индексу и кладёт её значение на стек.
+    /// </summary>
+    LoadLocal,
+
+    /// <summary>
+    /// Снимает значение со стека и записывает его в локальную переменную по индексу.
+    /// </summary>
+    StoreLocal,
+
+    /// <summary>
+    /// Читает глобальную переменную по индексу и кладёт её значение на стек.
+    /// </summary>
+    LoadGlobal,
+
+    /// <summary>
+    /// Снимает значение со стека и записывает его в глобальную переменную по индексу.
+    /// </summary>
+    StoreGlobal,
+
+    /// <summary>
+    /// Вызывает функцию по индексу её первой инструкции.
+    /// </summary>
+    Call,
+
+    /// <summary>
+    /// Возвращается из функции, передавая результат, если он предусмотрен сигнатурой.
+    /// </summary>
+    Return,
 }

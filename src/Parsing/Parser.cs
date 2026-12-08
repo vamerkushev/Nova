@@ -1,5 +1,8 @@
-﻿using Nova.Lexemes;
-using Nova.VirtualMachine.Instructions;
+﻿using Nova.Ast;
+using Nova.Ast.Declarations;
+using Nova.Ast.Expressions;
+using Nova.Ast.Statements;
+using Nova.Lexemes;
 
 namespace Nova.Parsing;
 
@@ -9,136 +12,219 @@ namespace Nova.Parsing;
 public class Parser
 {
     private readonly TokenStream _tokens;
-    private readonly List<Instruction> _instructions;
 
     public Parser(string code)
     {
         Lexer lexer = new(code);
         _tokens = new TokenStream(lexer);
-        _instructions = [];
     }
 
     /// <summary>
-    /// Разбирает всю программу и возвращает список инструкций для VM.
-    /// Правило: program = entry_point, end_of_file ;
+    /// Разбирает всю программу и возвращает её синтаксическое дерево.
     /// </summary>
-    public IReadOnlyList<Instruction> ParseProgram()
+    public Program ParseProgram()
     {
-        ParseEntryPoint();
-
+        List<Declaration> declarations = ParseDeclarations(out bool hasEntryPoint);
         Match(TokenType.EndOfFile);
+        if (!hasEntryPoint)
+        {
+            throw new ParserException($"Missing entry point '{Program.EntryPointName}'");
+        }
 
-        Emit(new Instruction(InstructionCode.Halt));
-
-        return _instructions;
+        return new Program(declarations);
     }
 
-    /// <summary>
-    /// Правило: entry_point = "pulsar", identifier, "(", ")", ":", "vacuum", block ;
-    /// </summary>
-    private void ParseEntryPoint()
+    private List<Declaration> ParseDeclarations(out bool hasEntryPoint)
+    {
+        List<Declaration> declarations = [];
+        hasEntryPoint = false;
+        while (_tokens.Peek().Type is TokenType.Pulsar or TokenType.Particle)
+        {
+            Declaration declaration = _tokens.Peek().Type == TokenType.Particle
+                ? ParseVariableDeclaration()
+                : ParseFunctionDeclaration();
+            if (declaration is FunctionDeclaration { Name: Program.EntryPointName })
+            {
+                if (hasEntryPoint)
+                {
+                    throw new ParserException($"Duplicate entry point '{Program.EntryPointName}'");
+                }
+
+                hasEntryPoint = true;
+            }
+
+            declarations.Add(declaration);
+        }
+
+        if (declarations.Count == 0)
+        {
+            throw new ParserException("Expected token Pulsar", _tokens.Peek());
+        }
+
+        return declarations;
+    }
+
+    private FunctionDeclaration ParseFunctionDeclaration()
     {
         Match(TokenType.Pulsar);
-        MatchIdentifier("bigbang");
+        string name = Match(TokenType.Identifier).Value!.ToString();
         Match(TokenType.OpenParenthesis);
+        List<ParameterDeclaration> parameters = [];
+        if (name != Program.EntryPointName && _tokens.Peek().Type != TokenType.CloseParenthesis)
+        {
+            do
+            {
+                parameters.Add(new ParameterDeclaration(ParseTypedName()));
+            }
+            while (TryMatch(TokenType.Comma));
+        }
+
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Colon);
-        Match(TokenType.Vacuum);
+        bool returnsValue = name != Program.EntryPointName && TryMatch(TokenType.Quantum);
+        if (!returnsValue)
+        {
+            Match(TokenType.Vacuum);
+        }
 
-        ParseBlock();
+        return new FunctionDeclaration(name, parameters, returnsValue, ParseBlock());
+    }
+
+    private VariableDeclaration ParseVariableDeclaration()
+    {
+        Match(TokenType.Particle);
+        string name = ParseTypedName();
+        Expression? initValue = TryMatch(TokenType.Assign) ? ParseExpression() : null;
+        Match(TokenType.Semicolon);
+        return new VariableDeclaration(name, initValue);
+    }
+
+    private string ParseTypedName()
+    {
+        string name = Match(TokenType.Identifier).Value!.ToString();
+        Match(TokenType.Colon);
+        Match(TokenType.Quantum);
+        return name;
     }
 
     /// <summary>
     /// Правило: block = "{", { statement }, "}" ;
     /// </summary>
-    private void ParseBlock()
+    private BlockStatement ParseBlock()
     {
         Match(TokenType.OpenBrace);
 
+        List<Statement> statements = [];
         while (_tokens.Peek().Type != TokenType.CloseBrace)
         {
-            ParseStatement();
+            statements.Add(ParseStatement());
         }
 
         Match(TokenType.CloseBrace);
+        return new BlockStatement(statements);
     }
 
     /// <summary>
-    /// Правило: statement = output_statement | expression_statement ;
+    /// Правило: statement = variable_declaration | return_statement | output_statement | expression_or_assignment_statement ;
     /// </summary>
-    private void ParseStatement()
+    private Statement ParseStatement()
     {
         TokenType current = _tokens.Peek().Type;
 
         if (current == TokenType.Transmit || current == TokenType.Transmitln)
         {
-            ParseOutputStatement();
+            return ParseOutputStatement();
         }
-        else
+
+        if (current == TokenType.Particle)
         {
-            ParseExpressionStatement();
+            return ParseVariableDeclaration();
         }
+
+        if (TryMatch(TokenType.Pulse))
+        {
+            Expression? result = _tokens.Peek().Type == TokenType.Semicolon ? null : ParseExpression();
+            Match(TokenType.Semicolon);
+            return new ReturnStatement(result);
+        }
+
+        return ParseExpressionStatement();
     }
 
     /// <summary>
     /// Правило: output_statement = ( "transmit" | "transmitln" ), "(", expression, ")", ";" ;
     /// </summary>
-    private void ParseOutputStatement()
+    private OutputStatement ParseOutputStatement()
     {
-        bool isLn = _tokens.Peek().Type == TokenType.Transmitln;
+        OutputKind kind = _tokens.Peek().Type == TokenType.Transmitln ? OutputKind.Transmitln : OutputKind.Transmit;
         _tokens.Advance();
 
         Match(TokenType.OpenParenthesis);
-        ParseExpression();
+        Expression value = ParseExpression();
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Semicolon);
 
-        Emit(new Instruction(isLn ? InstructionCode.PrintLine : InstructionCode.Print));
+        return new OutputStatement(kind, value);
     }
 
     /// <summary>
-    /// Правило: expression_statement = expression, ";" ;
+    /// Правило: expression_or_assignment_statement = expression, [ "=", expression ], ";" ;
     /// </summary>
-    private void ParseExpressionStatement()
+    private Statement ParseExpressionStatement()
     {
-        ParseExpression();
+        Token first = _tokens.Peek();
+        Expression value = ParseExpression();
+        if (_tokens.Peek().Type == TokenType.Assign)
+        {
+            if (first.Type != TokenType.Identifier || value is not VariableAccessExpression variable)
+            {
+                throw new ParserException("Expected variable name before assignment", _tokens.Peek());
+            }
+
+            _tokens.Advance();
+            Expression right = ParseExpression();
+            Match(TokenType.Semicolon);
+            return new AssignmentStatement(variable.Name, right);
+        }
+
         Match(TokenType.Semicolon);
 
-        Emit(new Instruction(InstructionCode.Pop));
+        return new ExpressionStatement(value);
     }
 
     /// <summary>
     /// Правило: expression = additive_expression ;
     /// </summary>
-    private void ParseExpression()
+    private Expression ParseExpression()
     {
-        ParseAdditiveExpression();
+        return ParseAdditiveExpression();
     }
 
     /// <summary>
     /// Правило: additive_expression = multiplicative_expression, { ( "+" | "-" ), multiplicative_expression } ;
     /// </summary>
-    private void ParseAdditiveExpression()
+    private Expression ParseAdditiveExpression()
     {
-        ParseMultiplicativeExpression();
+        Expression left = ParseMultiplicativeExpression();
 
         while (_tokens.Peek().Type == TokenType.Plus || _tokens.Peek().Type == TokenType.Minus)
         {
             TokenType op = _tokens.Peek().Type;
             _tokens.Advance();
 
-            ParseMultiplicativeExpression();
-
-            Emit(new Instruction(op == TokenType.Plus ? InstructionCode.Add : InstructionCode.Subtract));
+            BinaryOperator operation = op == TokenType.Plus ? BinaryOperator.Add : BinaryOperator.Subtract;
+            left = new BinaryExpression(left, operation, ParseMultiplicativeExpression());
         }
+
+        return left;
     }
 
     /// <summary>
     /// Правило: multiplicative_expression = unary_expression, { ( "*" | "/" | "%" ), unary_expression } ;
     /// </summary>
-    private void ParseMultiplicativeExpression()
+    private Expression ParseMultiplicativeExpression()
     {
-        ParseUnaryExpression();
+        Expression left = ParseUnaryExpression();
 
         while (_tokens.Peek().Type == TokenType.Multiply ||
                _tokens.Peek().Type == TokenType.Divide ||
@@ -147,48 +233,37 @@ public class Parser
             TokenType op = _tokens.Peek().Type;
             _tokens.Advance();
 
-            ParseUnaryExpression();
-
-            InstructionCode code;
-            switch (op)
+            BinaryOperator operation = op switch
             {
-                case TokenType.Multiply:
-                    code = InstructionCode.Multiply;
-                    break;
-                case TokenType.Divide:
-                    code = InstructionCode.Divide;
-                    break;
-                case TokenType.Modulo:
-                    code = InstructionCode.Modulo;
-                    break;
-                default:
-                    throw new ParserException($"Unexpected arithmetic operator {op}");
-            }
-
-            Emit(new Instruction(code));
+                TokenType.Multiply => BinaryOperator.Multiply,
+                TokenType.Divide => BinaryOperator.Divide,
+                TokenType.Modulo => BinaryOperator.Modulo,
+                _ => throw new ParserException($"Unexpected arithmetic operator {op}"),
+            };
+            left = new BinaryExpression(left, operation, ParseUnaryExpression());
         }
+
+        return left;
     }
 
     /// <summary>
     /// Правило: unary_expression = "-", unary_expression | primary_expression ;
     /// </summary>
-    private void ParseUnaryExpression()
+    private Expression ParseUnaryExpression()
     {
         if (_tokens.Peek().Type == TokenType.Minus)
         {
             _tokens.Advance();
-            ParseUnaryExpression();
-            Emit(new Instruction(InstructionCode.Negate));
-            return;
+            return new UnaryExpression(ParseUnaryExpression());
         }
 
-        ParsePrimaryExpression();
+        return ParsePrimaryExpression();
     }
 
     /// <summary>
-    /// Правило: primary_expression = integer_literal | input_expression | "(", expression, ")" ;
+    /// Правило: primary_expression = integer_literal | input_expression | identifier_expression | "(", expression, ")" ;
     /// </summary>
-    private void ParsePrimaryExpression()
+    private Expression ParsePrimaryExpression()
     {
         Token current = _tokens.Peek();
 
@@ -196,8 +271,7 @@ public class Parser
         {
             _tokens.Advance();
             int value = current.Value!.ToInt();
-            Emit(new Instruction(InstructionCode.Push, value));
-            return;
+            return new IntegerLiteral(value);
         }
 
         if (current.Type == TokenType.ReceiveParticle)
@@ -205,19 +279,45 @@ public class Parser
             _tokens.Advance();
             Match(TokenType.OpenParenthesis);
             Match(TokenType.CloseParenthesis);
-            Emit(new Instruction(InstructionCode.ReadInt));
-            return;
+            return new InputExpression();
+        }
+
+        if (current.Type == TokenType.Identifier)
+        {
+            return ParseIdentifierExpression();
         }
 
         if (current.Type == TokenType.OpenParenthesis)
         {
             _tokens.Advance();
-            ParseExpression();
+            Expression expression = ParseExpression();
             Match(TokenType.CloseParenthesis);
-            return;
+            return expression;
         }
 
         throw new ParserException("Expected expression", current);
+    }
+
+    private Expression ParseIdentifierExpression()
+    {
+        string name = Match(TokenType.Identifier).Value!.ToString();
+        if (!TryMatch(TokenType.OpenParenthesis))
+        {
+            return new VariableAccessExpression(name);
+        }
+
+        List<Expression> arguments = [];
+        if (_tokens.Peek().Type != TokenType.CloseParenthesis)
+        {
+            do
+            {
+                arguments.Add(ParseExpression());
+            }
+            while (TryMatch(TokenType.Comma));
+        }
+
+        Match(TokenType.CloseParenthesis);
+        return new CallExpression(name, arguments);
     }
 
     /// <summary>
@@ -235,25 +335,14 @@ public class Parser
         return token;
     }
 
-    /// <summary>
-    /// Проверяет, что текущий токен - идентификатор с ожидаемым именем.
-    /// </summary>
-    private void MatchIdentifier(string expectedName)
+    private bool TryMatch(TokenType type)
     {
-        Token token = _tokens.Peek();
-        if (token.Type != TokenType.Identifier || token.Value?.ToString() != expectedName)
+        if (_tokens.Peek().Type != type)
         {
-            throw new ParserException($"Expected identifier '{expectedName}'", token);
+            return false;
         }
 
         _tokens.Advance();
-    }
-
-    /// <summary>
-    /// Добавляет инструкцию в результирующий список байт-кода.
-    /// </summary>
-    private void Emit(Instruction instruction)
-    {
-        _instructions.Add(instruction);
+        return true;
     }
 }

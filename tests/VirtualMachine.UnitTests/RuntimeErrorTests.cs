@@ -1,8 +1,7 @@
-﻿using Nova.VirtualMachine;
+﻿using Nova.TestDoubles;
+using Nova.VirtualMachine;
 using Nova.VirtualMachine.Exceptions;
 using Nova.VirtualMachine.Instructions;
-
-using VirtualMachine.UnitTests.TestDoubles;
 
 using Xunit;
 
@@ -20,6 +19,10 @@ public class RuntimeErrorTests
         RuntimeErrorException exception = Assert.Throws<RuntimeErrorException>(vm.RunProgram);
 
         Assert.Equal(expectedMessage, exception.Message);
+        if (expectedMessage == "Integer overflow")
+        {
+            Assert.IsType<OverflowException>(exception.InnerException);
+        }
     }
 
     public static TheoryData<List<Instruction>, string> GetArithmeticErrorData()

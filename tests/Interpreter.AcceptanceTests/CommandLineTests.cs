@@ -27,6 +27,7 @@ public class CommandLineTests
         return new TheoryData<string, string, string>
         {
             { "programs/time_to_seconds.nova", "1\n2\n3\n", "3723\n" },
+            { "programs/time_to_seconds.nova", "1\r2\r\n3", "3723\n" },
             { "features/structure/empty_body.nova", "", "" },
         };
     }

@@ -1,0 +1,14 @@
+particle total: quantum = 0;
+
+pulsar incrementTotal(): vacuum {
+    particle x: quantum;
+    x = receiveParticle();
+    total = total + x;
+    pulse;
+}
+
+pulsar bigbang(): vacuum {
+    incrementTotal();
+    incrementTotal();
+    transmitln(total);
+}

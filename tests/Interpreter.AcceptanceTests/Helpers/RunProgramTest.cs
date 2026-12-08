@@ -1,6 +1,5 @@
-using Interpreter.AcceptanceTests.TestDoubles;
-
 using Nova.Interpreter;
+using Nova.TestDoubles;
 
 namespace Interpreter.AcceptanceTests.Helpers;
 

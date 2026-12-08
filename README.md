@@ -2,33 +2,28 @@
 
 ## Проект по созданию интерпретатора на C#
 
-На текущей итерации реализованы: лексический анализатор, парсер языка и стековая виртуальная машина.
+В третьей итерации Nova поддерживает переменные и функции. Лексический анализатор формирует поток токенов, парсер строит AST, а генератор преобразует AST в байт-код стековой виртуальной машины.
 
-**Документация:**
+**Документация**
 
-Спецификация языка: https://github.com/MerBasNik/Nova/blob/iteration_2/docs/specification.md
+- [Спецификация языка](docs/specification.md)
+- [Спецификация виртуальной машины](docs/virtual-machine.md)
 
-Спецификация виртуальной машины: https://github.com/MerBasNik/Nova/blob/iteration_2/docs/virtual-machine.md
+**Исходный код**
 
+- [Лексер](src/Lexemes)
+- [Парсер](src/Parsing)
+- [AST](src/Ast)
+- [Генератор байт-кода](src/VirtualMachineCodegen)
+- [Виртуальная машина](src/VirtualMachine)
+- [Консольный интерпретатор](src/Interpreter)
 
-**Исходный код:**
+**Тесты**
 
-Лексер: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Lexemes
-
-Парсер: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Parsing
-
-VM: https://github.com/MerBasNik/Nova/tree/iteration_2/src/VirtualMachine
-
-Command Line Interface: https://github.com/MerBasNik/Nova/tree/iteration_2/src/Interpreter
-
-
-**Тесты:**
-
-Тесты лексера: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/Lexemes.UnitTests
-
-Тесты VM: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/VirtualMachine.UnitTests
-
-Приемочные тесты: https://github.com/MerBasNik/Nova/tree/iteration_2/tests/Interpreter.AcceptanceTests
+- [Тесты лексера](tests/Lexemes.UnitTests)
+- [Тесты генератора байт-кода](tests/VirtualMachineCodegen.UnitTests)
+- [Тесты виртуальной машины](tests/VirtualMachine.UnitTests)
+- [Приёмочные тесты](tests/Interpreter.AcceptanceTests)
 
 - - -
 

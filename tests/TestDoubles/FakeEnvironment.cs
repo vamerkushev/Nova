@@ -2,12 +2,12 @@
 
 using Nova.VirtualMachine;
 
-namespace VirtualMachine.UnitTests.TestDoubles;
+namespace Nova.TestDoubles;
 
 /// <summary>
 /// Имитирует потоки ввода и вывода для тестов.
 /// </summary>
-public class FakeEnvironment : IEnvironment
+public sealed class FakeEnvironment : IEnvironment
 {
     private readonly StringReader _input;
     private readonly StringBuilder _output = new();

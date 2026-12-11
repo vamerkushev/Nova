@@ -23,8 +23,8 @@
 | Add        | —       | ... left right → ... result | Сложение: `result = left + right`                               |
 | Subtract   | —       | ... left right → ... result | Вычитание: `result = left - right`                              |
 | Multiply   | —       | ... left right → ... result | Умножение: `result = left * right`                              |
-| Divide     | —       | ... left right → ... result | Деление с округлением к нулю: `result = left / right`           |
-| Modulo     | —       | ... left right → ... result | Остаток со знаком делимого: `result = left % right`             |
+| Divide     | —       | ... left right → ... result | Деление. Для `quantum` частное округляется к нулю           |
+| Modulo     | —       | ... left right → ... result | Остаток `quantum` со знаком делимого             |
 | Negate     | —       | ... value → ... result      | Смена знака: `result = -value`                                  |
 | Print      | —       | ... value → ...             | Печатает `value` в поток вывода                                 |
 | PrintLine  | —       | ... value → ...             | Печатает `value` и перенос строки в поток вывода                |
@@ -36,6 +36,14 @@
 | StoreGlobal | Индекс  | ... value → ...               | Записывает значение в глобальную переменную по индексу           |
 | Call        | Адрес   | ... arg0 ... argN → ...         | Снимает аргументы и переходит к первой инструкции функции        |
 | Return      | —       | ... → ... или ... → ... value   | Восстанавливает кадр вызывающего кода и передаёт результат, если он есть |
+| Not         | —       | ... value → ... result      | Булево отрицание |
+| LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual | — | ... left right → ... result | Сравнивает числа одного типа и кладёт `dipole` |
+| Equal, NotEqual | —   | ... left right → ... result | Сравнивает два значения одного типа и кладёт `dipole` |
+| Jump        | Адрес   | —                           | Переходит к инструкции по абсолютному индексу |
+| JumpIfFalse, JumpIfTrue | Адрес | ... value → ...    | Снимает `dipole` и выполняет переход при `antimatter` или `matter` соответственно |
+| ReadReal    | —       | ... → ... result            | Читает строку и кладёт на стек число `plasma` |
+| ConvertToReal | —     | ... value → ... result      | Точно преобразует `quantum` в `plasma` |
+| ConvertToInt | —      | ... value → ... result      | Отбрасывает дробную часть `plasma` и преобразует значение в `quantum` |
 
 ## Модель выполнения
 
@@ -63,9 +71,11 @@
 
 | Ситуация                                             | Сообщение                          |
 | ---------------------------------------------------- | ---------------------------------- |
-| Результат арифметики выходит за пределы `quantum`    | `Integer overflow`                 |
+| Результат арифметики или преобразования выходит за пределы `quantum`    | `Integer overflow`                 |
 | Деление или остаток при делителе `0`                 | `Division by zero`                 |
-| Ввод закончился до `ReadInt`                         | `Unexpected end of input`          |
+| Ввод закончился до `ReadInt` или `ReadReal`                         | `Unexpected end of input`          |
 | Строка ввода не является числом                      | `Invalid integer input: "..."`     |
 | Число во вводе выходит за пределы `quantum`          | `Integer input is out of range: "..."` |
+| Результат арифметики `plasma` переполняется до бесконечности | `Floating-point overflow` |
+| Неверный формат ввода `plasma` или бесконечный результат разбора | `Invalid floating-point input: "..."` |
 | Чтение неинициализированной переменной                | `Read of an uninitialized variable` |

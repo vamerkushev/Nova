@@ -26,4 +26,12 @@ public enum BinaryOperator
     /// Остаток от деления со знаком делимого.
     /// </summary>
     Modulo,
+    LessThan,
+    LessThanOrEqual,
+    GreaterThan,
+    GreaterThanOrEqual,
+    Equal,
+    NotEqual,
+    And,
+    Or,
 }

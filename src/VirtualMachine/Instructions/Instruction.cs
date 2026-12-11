@@ -10,9 +10,14 @@ public class Instruction
     }
 
     public Instruction(InstructionCode code, int operand)
+        : this(code, new Value(operand))
+    {
+    }
+
+    public Instruction(InstructionCode code, Value operand)
     {
         Code = code;
-        Operand = new Value(operand);
+        Operand = operand;
     }
 
     public InstructionCode Code { get; }

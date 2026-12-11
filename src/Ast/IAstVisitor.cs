@@ -30,6 +30,12 @@ public interface IAstVisitor
 
     void Visit(IntegerLiteral node);
 
+    void Visit(BooleanLiteral node);
+
+    void Visit(RealLiteral node);
+
+    void Visit(ConversionExpression node);
+
     void Visit(VariableAccessExpression node);
 
     void Visit(CallExpression node);

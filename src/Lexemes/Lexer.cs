@@ -56,6 +56,18 @@ public class Lexer
             "dipole", TokenType.Dipole
         },
         {
+            "plasma", TokenType.Plasma
+        },
+        {
+            "receivePlasma", TokenType.ReceivePlasma
+        },
+        {
+            "toPlasma", TokenType.ToPlasma
+        },
+        {
+            "toQuantum", TokenType.ToQuantum
+        },
+        {
             "wave", TokenType.Wave
         },
         {
@@ -145,20 +157,53 @@ public class Lexer
         return new Token(TokenType.Identifier, value);
     }
 
-    /// <summary>
-    /// Разбирает литерал целого числа.
-    /// Читает цифры и проверяет, что после литерала нет буквы или "_" и передает разбор в ParseIntLiteral.
-    /// </summary>
     private Token ParseNumberLiteral()
     {
-        string digits = ReadDigits();
-        if (IsIdentifierStart(_scanner.Peek()))
+        string integerPart = ReadDigits();
+        string text = integerPart;
+        if (_scanner.Peek() == '.' && char.IsAsciiDigit(_scanner.Peek(1)))
         {
-            string invalid = digits + ReadIdentifier();
-            return new Token(TokenType.InvalidNumberError, invalid);
+            _scanner.Advance();
+            text += "." + ReadDigits();
         }
 
-        return ParseIntLiteral(digits);
+        if (_scanner.Peek() is 'e' or 'E')
+        {
+            text += _scanner.Peek();
+            _scanner.Advance();
+            if (_scanner.Peek() is '+' or '-')
+            {
+                text += _scanner.Peek();
+                _scanner.Advance();
+            }
+
+            string exponent = ReadDigits();
+            if (exponent.Length == 0)
+            {
+                return new Token(TokenType.InvalidNumberError, text + ReadIdentifier());
+            }
+
+            text += exponent;
+        }
+
+        if (IsIdentifierStart(_scanner.Peek()))
+        {
+            return new Token(TokenType.InvalidNumberError, text + ReadIdentifier());
+        }
+
+        if (text.Length == integerPart.Length)
+        {
+            return ParseIntLiteral(integerPart);
+        }
+
+        if ((integerPart.Length > 1 && integerPart[0] == '0') ||
+            !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||
+            !double.IsFinite(value))
+        {
+            return new Token(TokenType.InvalidNumberError, text);
+        }
+
+        return new Token(TokenType.RealLiteral, value);
     }
 
     private string ReadDigits()

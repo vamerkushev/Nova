@@ -7,7 +7,13 @@ namespace Nova.Ast.Declarations;
 /// </summary>
 public sealed class ParameterDeclaration : AstNode
 {
-    public ParameterDeclaration(string name) => Name = name;
+    public ParameterDeclaration(string name, NovaType declaredType = NovaType.Quantum)
+    {
+        Name = name;
+        DeclaredType = declaredType;
+    }
+
+    public NovaType DeclaredType { get; }
 
     public string Name { get; }
 

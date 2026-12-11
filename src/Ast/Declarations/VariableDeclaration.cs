@@ -4,15 +4,18 @@ namespace Nova.Ast.Declarations;
 
 /// <summary>
 ///  Узел дерева, представляющий объявление переменной.
-///  У переменной может быть указан тип и всегда указано начальное значение.
+///  Тип переменной обязателен, начальное значение можно опустить.
 /// </summary>
 public sealed class VariableDeclaration : Declaration
 {
-    public VariableDeclaration(string name, Expression? initializer)
+    public VariableDeclaration(string name, Expression? initializer, NovaType declaredType = NovaType.Quantum)
     {
         Name = name;
+        DeclaredType = declaredType;
         Initializer = initializer;
     }
+
+    public NovaType DeclaredType { get; }
 
     public string Name { get; }
 

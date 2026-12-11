@@ -74,37 +74,54 @@ public class Parser
         {
             do
             {
-                parameters.Add(new ParameterDeclaration(ParseTypedName()));
+                (string parameterName, NovaType parameterType) = ParseTypedName();
+                parameters.Add(new ParameterDeclaration(parameterName, parameterType));
             }
             while (TryMatch(TokenType.Comma));
         }
 
         Match(TokenType.CloseParenthesis);
         Match(TokenType.Colon);
-        bool returnsValue = name != Program.EntryPointName && TryMatch(TokenType.Quantum);
-        if (!returnsValue)
-        {
-            Match(TokenType.Vacuum);
-        }
-
-        return new FunctionDeclaration(name, parameters, returnsValue, ParseBlock());
+        NovaType returnType = name == Program.EntryPointName || _tokens.Peek().Type == TokenType.Vacuum
+            ? ParseVacuumType()
+            : ParseValueType();
+        return new FunctionDeclaration(name, parameters, returnType, ParseBlock());
     }
 
     private VariableDeclaration ParseVariableDeclaration()
     {
         Match(TokenType.Particle);
-        string name = ParseTypedName();
+        (string name, NovaType type) = ParseTypedName();
         Expression? initValue = TryMatch(TokenType.Assign) ? ParseExpression() : null;
         Match(TokenType.Semicolon);
-        return new VariableDeclaration(name, initValue);
+        return new VariableDeclaration(name, initValue, type);
     }
 
-    private string ParseTypedName()
+    private (string Name, NovaType Type) ParseTypedName()
     {
         string name = Match(TokenType.Identifier).Value!.ToString();
         Match(TokenType.Colon);
-        Match(TokenType.Quantum);
-        return name;
+        return (name, ParseValueType());
+    }
+
+    private NovaType ParseVacuumType()
+    {
+        Match(TokenType.Vacuum);
+        return NovaType.Vacuum;
+    }
+
+    private NovaType ParseValueType()
+    {
+        Token token = _tokens.Peek();
+        NovaType type = token.Type switch
+        {
+            TokenType.Quantum => NovaType.Quantum,
+            TokenType.Plasma => NovaType.Plasma,
+            TokenType.Dipole => NovaType.Dipole,
+            _ => throw new ParserException("Expected token Quantum, Plasma or Dipole", token),
+        };
+        _tokens.Advance();
+        return type;
     }
 
     /// <summary>
@@ -192,12 +209,61 @@ public class Parser
         return new ExpressionStatement(value);
     }
 
-    /// <summary>
-    /// Правило: expression = additive_expression ;
-    /// </summary>
     private Expression ParseExpression()
     {
-        return ParseAdditiveExpression();
+        Expression left = ParseAndExpression();
+        while (TryMatch(TokenType.Or))
+        {
+            left = new BinaryExpression(left, BinaryOperator.Or, ParseAndExpression());
+        }
+
+        return left;
+    }
+
+    private Expression ParseAndExpression()
+    {
+        Expression left = ParseEqualityExpression();
+        while (TryMatch(TokenType.And))
+        {
+            left = new BinaryExpression(left, BinaryOperator.And, ParseEqualityExpression());
+        }
+
+        return left;
+    }
+
+    private Expression ParseEqualityExpression()
+    {
+        Expression left = ParseComparisonExpression();
+        while (_tokens.Peek().Type is TokenType.Equal or TokenType.NotEqual)
+        {
+            BinaryOperator operation = _tokens.Peek().Type == TokenType.Equal
+                ? BinaryOperator.Equal
+                : BinaryOperator.NotEqual;
+            _tokens.Advance();
+            left = new BinaryExpression(left, operation, ParseComparisonExpression());
+        }
+
+        return left;
+    }
+
+    private Expression ParseComparisonExpression()
+    {
+        Expression left = ParseAdditiveExpression();
+        while (_tokens.Peek().Type is TokenType.LessThan or TokenType.LessThanOrEqual
+            or TokenType.GreaterThan or TokenType.GreaterThanOrEqual)
+        {
+            BinaryOperator operation = _tokens.Peek().Type switch
+            {
+                TokenType.LessThan => BinaryOperator.LessThan,
+                TokenType.LessThanOrEqual => BinaryOperator.LessThanOrEqual,
+                TokenType.GreaterThan => BinaryOperator.GreaterThan,
+                _ => BinaryOperator.GreaterThanOrEqual,
+            };
+            _tokens.Advance();
+            left = new BinaryExpression(left, operation, ParseAdditiveExpression());
+        }
+
+        return left;
     }
 
     /// <summary>
@@ -246,23 +312,21 @@ public class Parser
         return left;
     }
 
-    /// <summary>
-    /// Правило: unary_expression = "-", unary_expression | primary_expression ;
-    /// </summary>
     private Expression ParseUnaryExpression()
     {
-        if (_tokens.Peek().Type == TokenType.Minus)
+        if (TryMatch(TokenType.Minus))
         {
-            _tokens.Advance();
             return new UnaryExpression(ParseUnaryExpression());
+        }
+
+        if (TryMatch(TokenType.Not))
+        {
+            return new UnaryExpression(ParseUnaryExpression(), UnaryOperator.Not);
         }
 
         return ParsePrimaryExpression();
     }
 
-    /// <summary>
-    /// Правило: primary_expression = integer_literal | input_expression | identifier_expression | "(", expression, ")" ;
-    /// </summary>
     private Expression ParsePrimaryExpression()
     {
         Token current = _tokens.Peek();
@@ -274,12 +338,33 @@ public class Parser
             return new IntegerLiteral(value);
         }
 
-        if (current.Type == TokenType.ReceiveParticle)
+        if (current.Type == TokenType.RealLiteral)
+        {
+            _tokens.Advance();
+            return new RealLiteral(current.Value!.ToDouble());
+        }
+
+        if (current.Type is TokenType.Matter or TokenType.Antimatter)
+        {
+            _tokens.Advance();
+            return new BooleanLiteral(current.Type == TokenType.Matter);
+        }
+
+        if (current.Type is TokenType.ReceiveParticle or TokenType.ReceivePlasma)
         {
             _tokens.Advance();
             Match(TokenType.OpenParenthesis);
             Match(TokenType.CloseParenthesis);
-            return new InputExpression();
+            return new InputExpression(current.Type == TokenType.ReceiveParticle ? NovaType.Quantum : NovaType.Plasma);
+        }
+
+        if (current.Type is TokenType.ToQuantum or TokenType.ToPlasma)
+        {
+            _tokens.Advance();
+            Match(TokenType.OpenParenthesis);
+            Expression operand = ParseExpression();
+            Match(TokenType.CloseParenthesis);
+            return new ConversionExpression(current.Type == TokenType.ToQuantum ? NovaType.Quantum : NovaType.Plasma, operand);
         }
 
         if (current.Type == TokenType.Identifier)

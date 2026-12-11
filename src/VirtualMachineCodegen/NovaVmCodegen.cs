@@ -147,6 +147,12 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(BinaryExpression node)
     {
+        if (node.Op is BinaryOperator.And or BinaryOperator.Or)
+        {
+            GenerateShortCircuit(node);
+            return;
+        }
+
         GenerateValue(node.Left);
         GenerateValue(node.Right);
         InstructionCode code = node.Op switch
@@ -156,6 +162,12 @@ public sealed class NovaVmCodegen : IAstVisitor
             BinaryOperator.Multiply => InstructionCode.Multiply,
             BinaryOperator.Divide => InstructionCode.Divide,
             BinaryOperator.Modulo => InstructionCode.Modulo,
+            BinaryOperator.LessThan => InstructionCode.LessThan,
+            BinaryOperator.LessThanOrEqual => InstructionCode.LessThanOrEqual,
+            BinaryOperator.GreaterThan => InstructionCode.GreaterThan,
+            BinaryOperator.GreaterThanOrEqual => InstructionCode.GreaterThanOrEqual,
+            BinaryOperator.Equal => InstructionCode.Equal,
+            BinaryOperator.NotEqual => InstructionCode.NotEqual,
             _ => throw new NotImplementedException($"Unsupported binary operator {node.Op}"),
         };
         _builder.Append(new Instruction(code));
@@ -164,12 +176,28 @@ public sealed class NovaVmCodegen : IAstVisitor
     public void Visit(UnaryExpression node)
     {
         GenerateValue(node.Operand);
-        _builder.Append(new Instruction(InstructionCode.Negate));
+        _builder.Append(new Instruction(node.Op == UnaryOperator.Not ? InstructionCode.Not : InstructionCode.Negate));
     }
 
     public void Visit(IntegerLiteral node)
     {
         _builder.Append(new Instruction(InstructionCode.Push, node.Value));
+    }
+
+    public void Visit(BooleanLiteral node)
+    {
+        _builder.Append(new Instruction(InstructionCode.Push, new Value(node.Value)));
+    }
+
+    public void Visit(RealLiteral node)
+    {
+        _builder.Append(new Instruction(InstructionCode.Push, new Value(node.Value)));
+    }
+
+    public void Visit(ConversionExpression node)
+    {
+        GenerateValue(node.Operand);
+        _builder.Append(new Instruction(node.TargetType == NovaType.Plasma ? InstructionCode.ConvertToReal : InstructionCode.ConvertToInt));
     }
 
     public void Visit(VariableAccessExpression node)
@@ -197,7 +225,21 @@ public sealed class NovaVmCodegen : IAstVisitor
 
     public void Visit(InputExpression node)
     {
-        _builder.Append(new Instruction(InstructionCode.ReadInt));
+        _builder.Append(new Instruction(node.InputType == NovaType.Plasma ? InstructionCode.ReadReal : InstructionCode.ReadInt));
+    }
+
+    private void GenerateShortCircuit(BinaryExpression node)
+    {
+        bool shortCircuitValue = node.Op == BinaryOperator.Or;
+        InstructionCode conditionalJump = shortCircuitValue ? InstructionCode.JumpIfTrue : InstructionCode.JumpIfFalse;
+        GenerateValue(node.Left);
+        int branch = _builder.Append(new Instruction(conditionalJump, 0));
+        GenerateValue(node.Right);
+        int skipConstant = _builder.Append(new Instruction(InstructionCode.Jump, 0));
+
+        _builder.ReplaceAt(branch, new Instruction(conditionalJump, _builder.Count));
+        _builder.Append(new Instruction(InstructionCode.Push, new Value(shortCircuitValue)));
+        _builder.ReplaceAt(skipConstant, new Instruction(InstructionCode.Jump, _builder.Count));
     }
 
     private void GenerateFunctionBody(FunctionDeclaration function)
@@ -243,6 +285,7 @@ public sealed class NovaVmCodegen : IAstVisitor
     private bool ProducesValue(Expression expression) =>
         expression switch
         {
+            { ResultType: NovaType type } => type != NovaType.Vacuum,
             CallExpression call => _symbols.GetFunction(call.FunctionName).ReturnsValue,
             _ => true,
         };

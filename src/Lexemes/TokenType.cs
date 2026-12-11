@@ -275,4 +275,29 @@ public enum TokenType
     /// Конец потока токенов.
     /// </summary>
     EndOfFile,
+
+    /// <summary>
+    /// Ключевое слово plasma.
+    /// </summary>
+    Plasma,
+
+    /// <summary>
+    /// Встроенная функция receivePlasma.
+    /// </summary>
+    ReceivePlasma,
+
+    /// <summary>
+    /// Встроенная функция toPlasma.
+    /// </summary>
+    ToPlasma,
+
+    /// <summary>
+    /// Встроенная функция toQuantum.
+    /// </summary>
+    ToQuantum,
+
+    /// <summary>
+    /// Литерал вещественного числа.
+    /// </summary>
+    RealLiteral,
 }

@@ -12,10 +12,19 @@ public sealed class FunctionDeclaration : Declaration
         IReadOnlyList<ParameterDeclaration> parameters,
         bool returnsValue,
         BlockStatement body)
+        : this(name, parameters, returnsValue ? NovaType.Quantum : NovaType.Vacuum, body)
+    {
+    }
+
+    public FunctionDeclaration(
+        string name,
+        IReadOnlyList<ParameterDeclaration> parameters,
+        NovaType returnType,
+        BlockStatement body)
     {
         Name = name;
         Parameters = parameters;
-        ReturnsValue = returnsValue;
+        ReturnType = returnType;
         Body = body;
     }
 
@@ -23,7 +32,9 @@ public sealed class FunctionDeclaration : Declaration
 
     public IReadOnlyList<ParameterDeclaration> Parameters { get; }
 
-    public bool ReturnsValue { get; }
+    public NovaType ReturnType { get; }
+
+    public bool ReturnsValue => ReturnType != NovaType.Vacuum;
 
     public BlockStatement Body { get; }
 

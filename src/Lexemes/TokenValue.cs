@@ -19,6 +19,13 @@ public class TokenValue
         _value = value;
     }
 
+    public TokenValue(double value)
+    {
+        _value = value;
+    }
+
+    public double ToDouble() => (double)_value;
+
     /// <summary>
     /// Возвращает значение токена в виде строки.
     /// </summary>
@@ -30,7 +37,8 @@ public class TokenValue
         return _value switch
         {
             string s => s,
-            int d => d.ToString(CultureInfo.InvariantCulture),
+            int i => i.ToString(CultureInfo.InvariantCulture),
+            double d => d.ToString("R", CultureInfo.InvariantCulture),
             _ => throw new NotImplementedException(),
         };
     }
@@ -59,6 +67,7 @@ public class TokenValue
             {
                 string s => other._value is string os && s == os,
                 int i => other._value is int oi && i == oi,
+                double d => other._value is double od && d == od,
                 _ => throw new NotImplementedException(),
             };
         }

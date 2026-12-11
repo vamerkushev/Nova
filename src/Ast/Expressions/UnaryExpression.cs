@@ -2,10 +2,13 @@ namespace Nova.Ast.Expressions;
 
 public sealed class UnaryExpression : Expression
 {
-    public UnaryExpression(Expression operand)
+    public UnaryExpression(Expression operand, UnaryOperator op = UnaryOperator.Negate)
     {
         Operand = operand;
+        Op = op;
     }
+
+    public UnaryOperator Op { get; }
 
     public Expression Operand { get; }
 

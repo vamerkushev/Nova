@@ -84,10 +84,12 @@ public class SyntaxErrorsTests
     {
         return new TheoryData<string, string>
         {
-            { "reserved_operator", "Expected token CloseParenthesis (actual token: Equal '')" },
+            { "reserved_operator", "Expected token CloseParenthesis (actual token: Dot '')" },
             { "zero_in_start", "Expected expression (actual token: InvalidNumberError '01')" },
             { "letter_after_digits", "Expected expression (actual token: InvalidNumberError '12abc')" },
             { "literal_out_of_range", "Expected expression (actual token: InvalidNumberError '2147483648')" },
+            { "invalid_real_exponent", "Expected expression (actual token: InvalidNumberError '1.0e+')" },
+            { "real_literal_out_of_range", "Expected expression (actual token: InvalidNumberError '1e9999')" },
             { "missing_operand", "Expected expression (actual token: Multiply '')" },
             { "unary_plus", "Expected expression (actual token: Plus '')" },
             { "unclosed_parenthesis", "Expected token CloseParenthesis (actual token: Semicolon '')" },

@@ -7,4 +7,5 @@ namespace Nova.Ast.Expressions;
 /// </summary>
 public abstract class Expression : AstNode
 {
+    public NovaType? ResultType { get; set; }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using Nova.VirtualMachine.Exceptions;
 using Nova.VirtualMachine.Instructions;
@@ -55,58 +56,37 @@ public class NovaVm
                     break;
 
                 case InstructionCode.Add:
-                    {
-                        int right = PopInt();
-                        int left = PopInt();
-                        PushInt(CheckOverflow(() => checked(left + right)));
-                    }
-
-                    break;
-
                 case InstructionCode.Subtract:
-                    {
-                        int right = PopInt();
-                        int left = PopInt();
-                        PushInt(CheckOverflow(() => checked(left - right)));
-                    }
-
-                    break;
-
                 case InstructionCode.Multiply:
-                    {
-                        int right = PopInt();
-                        int left = PopInt();
-                        PushInt(CheckOverflow(() => checked(left * right)));
-                    }
-
-                    break;
-
                 case InstructionCode.Divide:
-                    {
-                        int right = PopInt();
-                        int left = PopInt();
-                        PushInt(Divide(left, right));
-                    }
-
-                    break;
-
                 case InstructionCode.Modulo:
-                    {
-                        int right = PopInt();
-                        int left = PopInt();
-                        PushInt(Modulo(left, right));
-                    }
-
+                    ExecuteArithmetic(instruction.Code);
                     break;
-
                 case InstructionCode.Negate:
+                    Negate();
+                    break;
+                case InstructionCode.Not:
+                    EvaluationStack.Push(new Value(!EvaluationStack.Pop().AsBool()));
+                    break;
+                case InstructionCode.LessThan:
+                case InstructionCode.LessThanOrEqual:
+                case InstructionCode.GreaterThan:
+                case InstructionCode.GreaterThanOrEqual:
+                case InstructionCode.Equal:
+                case InstructionCode.NotEqual:
+                    Compare(instruction.Code);
+                    break;
+                case InstructionCode.Jump:
+                    Jump(GetOperand(instruction).AsInt());
+                    break;
+                case InstructionCode.JumpIfFalse:
+                case InstructionCode.JumpIfTrue:
+                    if (EvaluationStack.Pop().AsBool() == (instruction.Code == InstructionCode.JumpIfTrue))
                     {
-                        int operand = PopInt();
-                        PushInt(CheckOverflow(() => checked(-operand)));
+                        Jump(GetOperand(instruction).AsInt());
                     }
 
                     break;
-
                 case InstructionCode.Print:
                     _environment.Write(EvaluationStack.Pop().ToString());
                     break;
@@ -117,6 +97,15 @@ public class NovaVm
 
                 case InstructionCode.ReadInt:
                     PushInt(ReadInt());
+                    break;
+                case InstructionCode.ReadReal:
+                    EvaluationStack.Push(new Value(ReadReal()));
+                    break;
+                case InstructionCode.ConvertToReal:
+                    EvaluationStack.Push(new Value((double)EvaluationStack.Pop().AsInt()));
+                    break;
+                case InstructionCode.ConvertToInt:
+                    PushInt(ConvertToInt(EvaluationStack.Pop().AsDouble()));
                     break;
 
                 case InstructionCode.LoadLocal:
@@ -155,6 +144,88 @@ public class NovaVm
         {
             throw new InvalidOperationException("Reached the end of bytecode without returning from a function");
         }
+    }
+
+    private void ExecuteArithmetic(InstructionCode code)
+    {
+        Value right = EvaluationStack.Pop();
+        Value left = EvaluationStack.Pop();
+        if (right.IsReal)
+        {
+            double l = left.AsDouble();
+            double r = right.AsDouble();
+            double result = code switch
+            {
+                InstructionCode.Add => l + r,
+                InstructionCode.Subtract => l - r,
+                InstructionCode.Multiply => l * r,
+                InstructionCode.Divide when r == 0 => throw new RuntimeErrorException("Division by zero"),
+                InstructionCode.Divide => l / r,
+                _ => throw new InvalidOperationException($"Instruction {code} does not accept floating-point operands"),
+            };
+            if (!double.IsFinite(result))
+            {
+                throw new RuntimeErrorException("Floating-point overflow");
+            }
+
+            EvaluationStack.Push(new Value(result));
+            return;
+        }
+
+        int integerLeft = left.AsInt();
+        int integerRight = right.AsInt();
+        PushInt(code switch
+        {
+            InstructionCode.Add => CheckOverflow(() => checked(integerLeft + integerRight)),
+            InstructionCode.Subtract => CheckOverflow(() => checked(integerLeft - integerRight)),
+            InstructionCode.Multiply => CheckOverflow(() => checked(integerLeft * integerRight)),
+            InstructionCode.Divide => Divide(integerLeft, integerRight),
+            InstructionCode.Modulo => Modulo(integerLeft, integerRight),
+            _ => throw new InvalidOperationException($"Unexpected arithmetic instruction {code}"),
+        });
+    }
+
+    private void Negate()
+    {
+        Value operand = EvaluationStack.Pop();
+        EvaluationStack.Push(operand.IsReal
+            ? new Value(-operand.AsDouble())
+            : new Value(CheckOverflow(() => checked(-operand.AsInt()))));
+    }
+
+    private void Compare(InstructionCode code)
+    {
+        Value right = EvaluationStack.Pop();
+        Value left = EvaluationStack.Pop();
+        if (code is InstructionCode.Equal or InstructionCode.NotEqual)
+        {
+            EvaluationStack.Push(new Value(left.HasSameValue(right) == (code == InstructionCode.Equal)));
+            return;
+        }
+
+        int order = right.IsReal
+            ? left.AsDouble().CompareTo(right.AsDouble())
+            : left.AsInt().CompareTo(right.AsInt());
+        EvaluationStack.Push(new Value(code switch
+        {
+            InstructionCode.LessThan => order < 0,
+            InstructionCode.LessThanOrEqual => order <= 0,
+            InstructionCode.GreaterThan => order > 0,
+            InstructionCode.GreaterThanOrEqual => order >= 0,
+            _ => throw new InvalidOperationException($"Unexpected comparison instruction {code}"),
+        }));
+    }
+
+    private void Jump(int target)
+    {
+        CheckIndex(target, _program.Instructions.Count, "instruction");
+        _instructionPointer = target;
+    }
+
+    private static int ConvertToInt(double value)
+    {
+        double truncated = Math.Truncate(value);
+        return CheckOverflow(() => checked((int)truncated));
     }
 
     private static Value GetOperand(Instruction instruction)
@@ -237,9 +308,20 @@ public class NovaVm
         return result;
     }
 
-    private int PopInt()
+    private double ReadReal()
     {
-        return EvaluationStack.Pop().AsInt();
+        string line = _environment.ReadLine()
+            ?? throw new RuntimeErrorException("Unexpected end of input");
+
+        string text = line.Trim(' ', '\t');
+        if (!Regex.IsMatch(text, @"\A-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\z", RegexOptions.NonBacktracking) ||
+            !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double result) ||
+            !double.IsFinite(result))
+        {
+            throw new RuntimeErrorException($"Invalid floating-point input: \"{line}\"");
+        }
+
+        return result;
     }
 
     private void PushInt(int value)

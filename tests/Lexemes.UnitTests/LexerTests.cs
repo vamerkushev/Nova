@@ -16,8 +16,12 @@ public class LexerTests
         "2147483648",
     };
 
-    public static TheoryData<string, string> EscapeSequenceCases => new()
+    public static TheoryData<string, string> GetStringLiteralCases() => new()
     {
+        { "\"\"", "" },
+        { "\"abc\"", "abc" },
+        { "\"abc def\"", "abc def" },
+        { "\"a\\nb\\tc\"", "a\nb\tc" },
         { "\"\\n\"", "\n" },
         { "\"\\r\"", "\r" },
         { "\"\\t\"", "\t" },
@@ -25,107 +29,46 @@ public class LexerTests
         { "\"\\\\\"", "\\" },
     };
 
-    [Fact]
-    public void Eof_On_Empty_Input()
+    [Theory]
+    [MemberData(nameof(GetIgnoredTextCases))]
+    public void Parse_Token_After_Ignored_Text(string source, TokenType expected)
     {
-        Lexer lexer = new Lexer("");
+        Lexer lexer = new(source);
 
-        Assert.Equal(TokenType.EndOfFile, lexer.ParseToken().Type);
+        Assert.Equal(expected, lexer.ParseToken().Type);
     }
 
-    [Fact]
-    public void Eof_On_Not_Empty_Input()
+    public static TheoryData<string, TokenType> GetIgnoredTextCases() => new()
     {
-        Lexer lexer = new Lexer("abc");
+        { "", TokenType.EndOfFile },
+        { "   \t\n\r  ", TokenType.EndOfFile },
+        { "   \t\n\r  pulsar", TokenType.Pulsar },
+        { "\f pulsar", TokenType.Pulsar },
+        { "// comment\npulsar", TokenType.Pulsar },
+        { "// comment pulsar", TokenType.EndOfFile },
+        { "// comment // comment pulsar", TokenType.EndOfFile },
+        { "// first\n  // second\n  \n  pulsar", TokenType.Pulsar },
+    };
 
-        Assert.NotEqual(TokenType.EndOfFile, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Eof_On_Whitespaces_Input()
+    [Theory]
+    [MemberData(nameof(GetIdentifierCases))]
+    public void Parse_Identifier(string source)
     {
-        Lexer lexer = new Lexer("   \t\n\r  ");
-
-        Assert.Equal(TokenType.EndOfFile, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skip_Whitespaces_Parse_Token()
-    {
-        Lexer lexer = new Lexer("   \t\n\r  pulsar");
-
-        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skip_Form_Feed_Parse_Token()
-    {
-        Lexer lexer = new Lexer("\f pulsar");
-
-        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skips_Comment_On_Line_Parse_Token()
-    {
-        Lexer lexer = new Lexer("// comment\npulsar");
-
-        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skips_Comment_Not_Parse_Token()
-    {
-        Lexer lexer = new Lexer("// comment pulsar");
-
-        Assert.Equal(TokenType.EndOfFile, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skips_Comment_In_Comment()
-    {
-        Lexer lexer = new Lexer("// comment // comment pulsar");
-
-        Assert.Equal(TokenType.EndOfFile, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Skips_Multiple_Comments_And_Whitespaces()
-    {
-        Lexer lexer = new Lexer("// first\n  // second\n  \n  pulsar");
-
-        Assert.Equal(TokenType.Pulsar, lexer.ParseToken().Type);
-    }
-
-    [Fact]
-    public void Parse_Identifier()
-    {
-        Lexer lexer = new Lexer("var");
+        Lexer lexer = new(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.Identifier, token.Type);
-        Assert.Equal("var", token.Value!.ToString());
+        Assert.Equal(source, token.Value!.ToString());
     }
 
-    [Fact]
-    public void Identifier_With_Digits()
+    public static TheoryData<string> GetIdentifierCases() => new()
     {
-        Lexer lexer = new Lexer("var_123");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.Identifier, token.Type);
-        Assert.Equal("var_123", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Identifier_Starting_Underscore()
-    {
-        Lexer lexer = new Lexer("_var");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.Identifier, token.Type);
-        Assert.Equal("_var", token.Value!.ToString());
-    }
+        "abc",
+        "var",
+        "var_123",
+        "_var",
+        "_123",
+    };
 
     [Theory]
     [MemberData(nameof(GetParseTokenData))]
@@ -164,7 +107,9 @@ public class LexerTests
 
     [Theory]
     [MemberData(nameof(GetParseFirstUpperLetterTokenData))]
-    public void Parse_First_Upper_Letter_Token(string code)
+    [MemberData(nameof(GetParseDifferentCaseTokenData))]
+    [MemberData(nameof(GetParseUpperCaseTokenData))]
+    public void Parse_Keyword_With_Different_Case_As_Identifier(string code)
     {
         Lexer lexer = new Lexer(code);
 
@@ -197,15 +142,6 @@ public class LexerTests
         };
     }
 
-    [Theory]
-    [MemberData(nameof(GetParseDifferentCaseTokenData))]
-    public void Parse_Different_Case_Token(string code)
-    {
-        Lexer lexer = new Lexer(code);
-
-        Assert.Equal(TokenType.Identifier, lexer.ParseToken().Type);
-    }
-
     public static TheoryData<string> GetParseDifferentCaseTokenData()
     {
         return new TheoryData<string>
@@ -230,15 +166,6 @@ public class LexerTests
             "rEcEiVePaRtIcLe",
             "mAgNiTuDe",
         };
-    }
-
-    [Theory]
-    [MemberData(nameof(GetParseUpperCaseTokenData))]
-    public void Parse_Upper_Case_Token(string code)
-    {
-        Lexer lexer = new Lexer(code);
-
-        Assert.Equal(TokenType.Identifier, lexer.ParseToken().Type);
     }
 
     public static TheoryData<string> GetParseUpperCaseTokenData()
@@ -267,15 +194,24 @@ public class LexerTests
         };
     }
 
-    [Fact]
-    public void Parse_Digit()
+    [Theory]
+    [MemberData(nameof(GetIntegerCases))]
+    public void Parse_Integer(string source, int expected)
     {
-        Lexer lexer = new Lexer("0");
+        Lexer lexer = new(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal(0, token.Value!.ToInt());
+        Assert.Equal(expected, token.Value!.ToInt());
     }
+
+    public static TheoryData<string, int> GetIntegerCases() => new()
+    {
+        { "0", 0 },
+        { "12345", 12345 },
+        { "2147483646", int.MaxValue - 1 },
+        { "2147483647", int.MaxValue },
+    };
 
     [Theory]
     [MemberData(nameof(InvalidNumberCases))]
@@ -288,143 +224,55 @@ public class LexerTests
         Assert.Equal(source, token.Value!.ToString());
     }
 
-    [Fact]
-    public void Parse_Number()
+    [Theory]
+    [MemberData(nameof(GetLeadingSeparatorCases))]
+    public void Parse_Separator_Before_Integer(string source, TokenType separator)
     {
-        Lexer lexer = new Lexer("12345");
-        Token token = lexer.ParseToken();
+        Lexer lexer = new(source);
+        Token first = lexer.ParseToken();
+        Token second = lexer.ParseToken();
 
-        Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal(12345, token.Value!.ToInt());
+        Assert.Equal(separator, first.Type);
+        Assert.Null(first.Value);
+        Assert.Equal(TokenType.IntLiteral, second.Type);
+        Assert.Equal(15, second.Value!.ToInt());
     }
 
-    [Fact]
-    public void First_Dot_On_Number()
+    public static TheoryData<string, TokenType> GetLeadingSeparatorCases() => new()
     {
-        Lexer lexer = new Lexer(".15");
-
-        Token token1 = lexer.ParseToken();
-        Assert.Equal(TokenType.Dot, token1.Type);
-        Assert.Null(token1.Value);
-
-        Token token2 = lexer.ParseToken();
-        Assert.Equal(TokenType.IntLiteral, token2.Type);
-        Assert.Equal(15, token2.Value!.ToInt());
-    }
-
-    [Fact]
-    public void Last_Dot_In_Number()
-    {
-        Lexer lexer = new Lexer("15.");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal("15", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void First_Comma_On_Number()
-    {
-        Lexer lexer = new Lexer(",15");
-
-        Token token1 = lexer.ParseToken();
-        Assert.Equal(TokenType.Comma, token1.Type);
-        Assert.Null(token1.Value);
-
-        Token token2 = lexer.ParseToken();
-        Assert.Equal(TokenType.IntLiteral, token2.Type);
-        Assert.Equal(15, token2.Value!.ToInt());
-    }
-
-    [Fact]
-    public void Last_Comma_In_Number()
-    {
-        Lexer lexer = new Lexer("15,");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal("15", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Underscore_Followed_By_Number()
-    {
-        Lexer lexer = new Lexer("_123");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.Identifier, token.Type);
-        Assert.Equal("_123", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Max_Int_Minus_One_Value()
-    {
-        Lexer lexer = new Lexer("2147483646");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal(int.MaxValue - 1, token.Value!.ToInt());
-    }
-
-    [Fact]
-    public void Max_Int_Value()
-    {
-        Lexer lexer = new Lexer("2147483647");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IntLiteral, token.Type);
-        Assert.Equal(int.MaxValue, token.Value!.ToInt());
-    }
-
-    [Fact]
-    public void Empty_String()
-    {
-        Lexer lexer = new Lexer("\"\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Parse_String()
-    {
-        Lexer lexer = new Lexer("\"abc\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("abc", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void String_With_Spaces()
-    {
-        Lexer lexer = new Lexer("\"abc def\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("abc def", token.Value!.ToString());
-    }
+        { ".15", TokenType.Dot },
+        { ",15", TokenType.Comma },
+    };
 
     [Theory]
-    [MemberData(nameof(EscapeSequenceCases))]
-    public void Parse_EscapeSequence(string source, string expected)
+    [MemberData(nameof(GetTrailingSeparatorCases))]
+    public void Parse_Integer_Before_Separator(string source, TokenType separator)
+    {
+        Lexer lexer = new(source);
+        Token first = lexer.ParseToken();
+        Token second = lexer.ParseToken();
+
+        Assert.Equal(TokenType.IntLiteral, first.Type);
+        Assert.Equal("15", first.Value!.ToString());
+        Assert.Equal(separator, second.Type);
+        Assert.Null(second.Value);
+    }
+
+    public static TheoryData<string, TokenType> GetTrailingSeparatorCases() => new()
+    {
+        { "15.", TokenType.Dot },
+        { "15,", TokenType.Comma },
+    };
+
+    [Theory]
+    [MemberData(nameof(GetStringLiteralCases))]
+    public void Parse_String_Literal(string source, string expected)
     {
         Lexer lexer = new Lexer(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.StringLiteral, token.Type);
         Assert.Equal(expected, token.Value!.ToString());
-    }
-
-    [Fact]
-    public void Multiple_Escapes_In_String()
-    {
-        Lexer lexer = new Lexer("\"a\\nb\\tc\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.StringLiteral, token.Type);
-        Assert.Equal("a\nb\tc", token.Value!.ToString());
     }
 
     [Fact]
@@ -437,35 +285,23 @@ public class LexerTests
         Assert.Equal("\\x", token.Value!.ToString());
     }
 
-    [Fact]
-    public void UnterminatedString()
+    [Theory]
+    [MemberData(nameof(GetIncompleteStringCases))]
+    public void Parse_Incomplete_String(string source, string expected)
     {
-        Lexer lexer = new Lexer("\"abc");
+        Lexer lexer = new(source);
         Token token = lexer.ParseToken();
 
         Assert.Equal(TokenType.IncompleteStringError, token.Type);
-        Assert.Equal("abc", token.Value!.ToString());
+        Assert.Equal(expected, token.Value!.ToString());
     }
 
-    [Fact]
-    public void String_With_Newline_Inside()
+    public static TheoryData<string, string> GetIncompleteStringCases() => new()
     {
-        Lexer lexer = new Lexer("\"hel\nlo\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IncompleteStringError, token.Type);
-        Assert.Equal("hel", token.Value!.ToString());
-    }
-
-    [Fact]
-    public void String_With_Carriage_Inside()
-    {
-        Lexer lexer = new Lexer("\"hel\rlo\"");
-        Token token = lexer.ParseToken();
-
-        Assert.Equal(TokenType.IncompleteStringError, token.Type);
-        Assert.Equal("hel", token.Value!.ToString());
-    }
+        { "\"abc", "abc" },
+        { "\"hel\nlo\"", "hel" },
+        { "\"hel\rlo\"", "hel" },
+    };
 
     [Theory]
     [MemberData(nameof(GetLexerParseTokenData))]

@@ -285,8 +285,8 @@ public sealed class NovaVmCodegen : IAstVisitor
     private bool ProducesValue(Expression expression) =>
         expression switch
         {
-            { ResultType: NovaType type } => type != NovaType.Vacuum,
             CallExpression call => _symbols.GetFunction(call.FunctionName).ReturnsValue,
+            { ResultType: NovaType type } => type != NovaType.Vacuum,
             _ => true,
         };
 }

@@ -1,0 +1,7 @@
+pulsar f(): vacuum {
+    pulse;
+}
+
+pulsar bigbang(): vacuum {
+    transmit(f());
+}

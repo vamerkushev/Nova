@@ -29,7 +29,10 @@ internal abstract class AbstractPass : IAstVisitor
     {
     }
 
-    public virtual void Visit(VariableDeclaration node) => node.Initializer?.Accept(this);
+    public virtual void Visit(VariableDeclaration node)
+    {
+        node.Initializer?.Accept(this);
+    }
 
     public virtual void Visit(BlockStatement node)
     {
@@ -39,13 +42,25 @@ internal abstract class AbstractPass : IAstVisitor
         }
     }
 
-    public virtual void Visit(ReturnStatement node) => node.Value?.Accept(this);
+    public virtual void Visit(ReturnStatement node)
+    {
+        node.Value?.Accept(this);
+    }
 
-    public virtual void Visit(OutputStatement node) => node.Value.Accept(this);
+    public virtual void Visit(OutputStatement node)
+    {
+        node.Value.Accept(this);
+    }
 
-    public virtual void Visit(AssignmentStatement node) => node.Value.Accept(this);
+    public virtual void Visit(AssignmentStatement node)
+    {
+        node.Value.Accept(this);
+    }
 
-    public virtual void Visit(ExpressionStatement node) => node.Value.Accept(this);
+    public virtual void Visit(ExpressionStatement node)
+    {
+        node.Value.Accept(this);
+    }
 
     public virtual void Visit(BinaryExpression node)
     {
@@ -53,7 +68,10 @@ internal abstract class AbstractPass : IAstVisitor
         node.Right.Accept(this);
     }
 
-    public virtual void Visit(UnaryExpression node) => node.Operand.Accept(this);
+    public virtual void Visit(UnaryExpression node)
+    {
+        node.Operand.Accept(this);
+    }
 
     public virtual void Visit(IntegerLiteral node)
     {
@@ -83,5 +101,8 @@ internal abstract class AbstractPass : IAstVisitor
     {
     }
 
-    public virtual void Visit(ConversionExpression node) => node.Operand.Accept(this);
+    public virtual void Visit(ConversionExpression node)
+    {
+        node.Operand.Accept(this);
+    }
 }

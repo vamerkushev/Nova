@@ -1,5 +1,6 @@
 using Nova.Ast;
 using Nova.Ast.Declarations;
+using Nova.Semantics.Exceptions;
 
 namespace Nova.Semantics;
 
@@ -8,15 +9,21 @@ internal sealed class DeclarationPass : AbstractPass
     private readonly Dictionary<string, NovaType> _globals = new();
     private readonly Dictionary<string, FunctionDeclaration> _functions = new();
 
-    public IReadOnlyDictionary<string, NovaType> Globals => _globals;
+    public IReadOnlyDictionary<string, NovaType> Globals
+    {
+        get { return _globals; }
+    }
 
-    public IReadOnlyDictionary<string, FunctionDeclaration> Functions => _functions;
+    public IReadOnlyDictionary<string, FunctionDeclaration> Functions
+    {
+        get { return _functions; }
+    }
 
     public override void Visit(VariableDeclaration node)
     {
         if (!_globals.TryAdd(node.Name, node.DeclaredType))
         {
-            throw new InvalidOperationException($"Duplicate global variable '{node.Name}'");
+            throw DuplicateSymbolException.DuplicateVariable(node.Name);
         }
     }
 
@@ -24,7 +31,7 @@ internal sealed class DeclarationPass : AbstractPass
     {
         if (!_functions.TryAdd(node.Name, node))
         {
-            throw new InvalidOperationException($"Duplicate function name '{node.Name}'");
+            throw DuplicateSymbolException.DuplicateFunction(node.Name);
         }
     }
 }

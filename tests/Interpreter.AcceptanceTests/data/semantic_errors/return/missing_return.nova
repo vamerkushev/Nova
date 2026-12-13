@@ -1,0 +1,6 @@
+pulsar f(): quantum {
+    transmit(1);
+}
+
+pulsar bigbang(): vacuum {
+}

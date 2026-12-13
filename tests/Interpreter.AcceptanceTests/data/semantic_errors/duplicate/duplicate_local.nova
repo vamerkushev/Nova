@@ -1,0 +1,4 @@
+pulsar bigbang(): vacuum {
+    particle x: quantum = 1;
+    particle x: quantum = 2;
+}

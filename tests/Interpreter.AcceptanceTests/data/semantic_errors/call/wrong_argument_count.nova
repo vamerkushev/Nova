@@ -1,0 +1,7 @@
+pulsar f(a: quantum, b: quantum): vacuum {
+    pulse;
+}
+
+pulsar bigbang(): vacuum {
+    f(1);
+}

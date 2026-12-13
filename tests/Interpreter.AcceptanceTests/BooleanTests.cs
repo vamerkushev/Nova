@@ -1,6 +1,8 @@
 using Nova.Interpreter;
+using Nova.Semantics.Exceptions;
 using Nova.TestDoubles;
 using Nova.VirtualMachine.Exceptions;
+
 using Xunit;
 
 namespace Interpreter.AcceptanceTests;
@@ -64,7 +66,7 @@ public class BooleanTests
         FakeEnvironment environment = new();
         string source = $"pulsar isLeapYear(year: quantum): dipole {{ pulse year % 4 == 0; }} "
             + $"pulsar bigbang(): vacuum {{ transmitln(1); {statement} }}";
-        Assert.Throws<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
+        Assert.ThrowsAny<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
         Assert.Equal("", environment.Output);
     }
 

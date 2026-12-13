@@ -1,3 +1,4 @@
+using Nova.Ast.Attributes;
 using Nova.Ast.Expressions;
 
 namespace Nova.Ast.Statements;
@@ -7,6 +8,8 @@ namespace Nova.Ast.Statements;
 /// </summary>
 public sealed class AssignmentStatement : Statement
 {
+    private AstAttribute<NovaType> _targetType;
+
     public AssignmentStatement(string target, Expression value)
     {
         Target = target;
@@ -16,6 +19,12 @@ public sealed class AssignmentStatement : Statement
     public string Target { get; }
 
     public Expression Value { get; }
+
+    public NovaType TargetType
+    {
+        get => _targetType.Get();
+        set => _targetType.Set(value);
+    }
 
     public override void Accept(IAstVisitor visitor)
     {

@@ -1,4 +1,4 @@
-using Nova.Ast;
+using Nova.Ast.Attributes;
 
 namespace Nova.Ast.Expressions;
 
@@ -7,5 +7,15 @@ namespace Nova.Ast.Expressions;
 /// </summary>
 public abstract class Expression : AstNode
 {
-    public NovaType? ResultType { get; set; }
+    private AstAttribute<NovaType> _resultType;
+
+    /// <summary>
+    /// Тип результата выражения.
+    /// </summary>
+    public NovaType ResultType
+    {
+        get => _resultType.Get();
+
+        set => _resultType.Set(value);
+    }
 }

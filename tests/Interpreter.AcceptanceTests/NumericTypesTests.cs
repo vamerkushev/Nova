@@ -1,8 +1,10 @@
 using System.Globalization;
 
 using Nova.Interpreter;
+using Nova.Semantics.Exceptions;
 using Nova.TestDoubles;
 using Nova.VirtualMachine.Exceptions;
+
 using Xunit;
 
 namespace Interpreter.AcceptanceTests;
@@ -66,7 +68,7 @@ public class NumericTypesTests
         FakeEnvironment environment = new();
         string source = $"pulsar f(x: plasma): plasma {{ pulse x; }} "
             + $"pulsar bigbang(): vacuum {{ transmitln(1); {statement} }}";
-        Assert.Throws<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
+        Assert.ThrowsAny<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
         Assert.Equal("", environment.Output);
     }
 
@@ -82,7 +84,7 @@ public class NumericTypesTests
     {
         FakeEnvironment environment = new();
         string source = declaration + " pulsar bigbang(): vacuum { transmitln(1); }";
-        Assert.Throws<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
+        Assert.ThrowsAny<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
         Assert.Equal("", environment.Output);
     }
 

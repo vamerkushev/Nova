@@ -1,6 +1,8 @@
 using Nova.Interpreter;
+using Nova.Semantics.Exceptions;
 using Nova.TestDoubles;
 using Nova.VirtualMachine.Exceptions;
+
 using Xunit;
 
 namespace Interpreter.AcceptanceTests;
@@ -96,7 +98,7 @@ public class FunctionSemanticsTests
     private static void AssertSemanticError(string source, string message)
     {
         FakeEnvironment environment = new();
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
+        InvalidOperationException error = Assert.ThrowsAny<InvalidOperationException>(() => new NovaInterpreter(environment).Run(source));
         Assert.Equal(message, error.Message);
         Assert.Equal("", environment.Output);
     }
